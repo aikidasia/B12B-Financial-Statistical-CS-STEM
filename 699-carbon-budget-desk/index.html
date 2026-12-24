@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Carbon Budget Desk</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060c17;
+      --bg-panel: rgba(13, 22, 38, 0.90);
+      --bg-card: rgba(18, 30, 50, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.17);
+      --border-glow: rgba(34, 211, 238, 0.42);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --coral: #f87171;
+      --indigo: #818cf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 20% 0%, rgba(14, 116, 144, 0.22), transparent 55%),
+        radial-gradient(ellipse at 85% 100%, rgba(16, 185, 129, 0.14), transparent 50%),
+        linear-gradient(180deg, #070d19 0%, #050a13 100%);
+      color: var(--text-primary);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    /* Subtle analytical grid overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 32px 32px;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 8px;
+      padding: 10px 14px 12px;
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    /* 1. TOP STATUS BAR */
+    .top-bar {
+      display: grid;
+      grid-template-columns: minmax(185px, 1.05fr) auto 144px minmax(145px, 0.85fr) minmax(145px, 0.85fr) auto;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-top-color: rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .sim-clock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 15, 29, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 4px 12px;
+      min-width: 96px;
+    }
+
+    .sim-clock-label {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .sim-clock-year {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: #e0f2fe;
+      line-height: 1.15;
+    }
+
+    .sim-clock-em {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      color: var(--cyan);
+    }
+
+    .gauge-card {
+      background: rgba(8, 15, 29, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 4px 6px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gauge-card.crisis-flash {
+      border-color: rgba(248, 113, 113, 0.85);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .gauge-card canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .desk-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 8px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .desk-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.48);
+    }
+
+    .desk-btn:active {
+      transform: translateY(1px);
+    }
+
+    .desk-btn.primary {
+      background: linear-gradient(135deg, #0891b2, #0d9488);
+      border-color: rgba(103, 232, 249, 0.6);
+      color: #ffffff;
+    }
+
+    .desk-btn.primary.active {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: rgba(251, 191, 36, 0.7);
+    }
+
+    .desk-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.16);
+    }
+
+    /* OBJECTIVE STRIP */
+    .objective-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(8, 145, 178, 0.16), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .objective-strip.hidden {
+      display: none;
+    }
+
+    .objective-strip strong {
+      color: #67e8f9;
+    }
+
+    .obj-dismiss {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    /* MAIN MULTI-PANEL DESK */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.95fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .left-col {
+      display: grid;
+      grid-template-rows: minmax(0, 1.18fr) minmax(0, 0.88fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .right-col {
+      display: grid;
+      grid-template-rows: minmax(0, 1.78fr) minmax(118px, 0.72fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-top-color: rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .chart-box {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    .chart-box canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* POLICY LEVERS */
+    .preset-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.7);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .levers-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .lever-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-left: 3px solid var(--accent, #22d3ee);
+      border-radius: 8px;
+      padding: 4px 9px 4px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .lever-card.alert-pulse {
+      border-color: rgba(248, 113, 113, 0.85);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+    }
+
+    .lever-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1px;
+    }
+
+    .lever-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .lever-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent, #22d3ee);
+    }
+
+    .slider-wrap {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+
+    .slider-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .slider-fill {
+      height: 100%;
+      width: 10%;
+      background: var(--accent, #22d3ee);
+      border-radius: 999px;
+      box-shadow: 0 0 8px var(--accent, #22d3ee);
+    }
+
+    .lever-slider {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 20px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    .lever-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid var(--accent, #22d3ee);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .lever-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2.5px solid var(--accent, #22d3ee);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .lever-hint {
+      font-size: 10px;
+      color: #8fa3bf;
+      line-height: 1.2;
+      margin-top: 0;
+    }
+
+    /* CRISIS RISK & EVENT TICKER */
+    .risk-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .risk-pill {
+      background: rgba(8, 15, 29, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 7px;
+      padding: 4px 8px;
+    }
+
+    .risk-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+
+    .risk-bar {
+      height: 5px;
+      background: rgba(30, 41, 59, 0.95);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .risk-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .risk-fill.protest {
+      background: linear-gradient(90deg, #fbbf24, #ef4444);
+    }
+
+    .risk-fill.wildfire {
+      background: linear-gradient(90deg, #fb923c, #dc2626);
+    }
+
+    .ticker-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+    }
+
+    .ticker-item {
+      background: rgba(8, 15, 29, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-left: 3px solid #38bdf8;
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+
+    .ticker-item.sev-critical {
+      border-left-color: #ef4444;
+      background: rgba(127, 29, 29, 0.22);
+    }
+
+    .ticker-item.sev-resolved,
+    .ticker-item.sev-positive {
+      border-left-color: #34d399;
+    }
+
+    .ticker-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 1px;
+    }
+
+    .ticker-yr {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: #38bdf8;
+    }
+
+    .ticker-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .ticker-detail {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      line-height: 1.25;
+    }
+
+    /* OVERLAYS (TITLE & EVALUATION) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 10, 20, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 16px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(490px, 94vw);
+      background: linear-gradient(180deg, rgba(15, 26, 46, 0.97), rgba(9, 16, 30, 0.98));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 16px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(34, 211, 238, 0.14);
+    }
+
+    .modal-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .modal-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(8, 15, 29, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 9px;
+      padding: 8px 9px;
+    }
+
+    .pillar strong {
+      display: block;
+      font-size: 11.5px;
+      color: #67e8f9;
+      margin-bottom: 2px;
+    }
+
+    .pillar span {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.25;
+      display: block;
+    }
+
+    .cta-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 12px 28px;
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid rgba(103, 232, 249, 0.75);
+      background: linear-gradient(135deg, #06b6d4, #10b981);
+      color: #04131c;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.55);
+    }
+
+    .eval-grade {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 32px;
+      font-weight: 700;
+      background: rgba(34, 211, 238, 0.16);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+    }
+
+    .eval-grade[data-grade="S"],
+    .eval-grade[data-grade="A"] {
+      color: var(--emerald);
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.16);
+    }
+
+    .eval-grade[data-grade="F"] {
+      color: var(--coral);
+      border-color: var(--coral);
+      background: rgba(248, 113, 113, 0.16);
+    }
+
+    .eval-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .eval-stat {
+      background: rgba(8, 15, 29, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .eval-stat span {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .eval-stat strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      color: #f8fafc;
+    }
+
+    /* Keep live chart canvases visible full-bleed behind frosted title modal while hiding underlying DOM text/controls */
+    body.on-title .top-bar,
+    body.on-title .objective-strip,
+    body.on-title .right-col,
+    body.on-title .panel-head {
+      display: none;
+    }
+    body.on-title .app-shell {
+      grid-template-rows: 1fr;
+    }
+    body.on-title .main-grid {
+      grid-template-columns: 1fr;
+    }
+
+    /* COMPACT / EDITOR-PANE & MOBILE LANDSCAPE RESPONSIVE */
+    @media (max-width: 960px) {
+      .app-shell {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .top-bar {
+        grid-template-columns: auto auto 98px 1fr 1fr auto;
+        gap: 6px;
+        padding: 5px 8px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .sim-clock {
+        min-width: 74px;
+        padding: 3px 6px;
+      }
+      .sim-clock-year {
+        font-size: 15px;
+      }
+      .gauge-card {
+        height: 48px;
+      }
+      .desk-btn {
+        font-size: 11px;
+        padding: 5px 7px;
+        min-height: 32px;
+      }
+      .objective-strip {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .main-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
+        gap: 6px;
+      }
+      .panel {
+        padding: 7px 8px;
+      }
+      .lever-hint {
+        display: none;
+      }
+      .lever-card {
+        padding: 4px 8px;
+      }
+    }
+
+    /* PHONE LANDSCAPE (844x390) */
+    @media (max-height: 460px) {
+      .objective-strip {
+        display: none;
+      }
+      .top-bar {
+        padding: 4px 8px;
+      }
+      .gauge-card {
+        height: 42px;
+      }
+      .right-col {
+        grid-template-rows: minmax(0, 1.6fr) minmax(72px, 0.55fr);
+      }
+      .risk-row {
+        display: none;
+      }
+      .modal-card {
+        padding: 14px 18px;
+      }
+      .modal-title {
+        font-size: 22px;
+        margin-bottom: 6px;
+      }
+      .modal-pillars {
+        margin-bottom: 12px;
+      }
+    }
+
+    /* PORTRAIT FALLBACK */
+    @media (max-width: 640px) and (orientation: portrait) {
+      html, body {
+        overflow-y: auto;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100dvh;
+      }
+      .top-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-box {
+        min-height: 180px;
+      }
+    }
+  </style>
+</head>
+<body class="on-title">
+  <div class="app-shell">
+    <!-- 1. TOP STATUS BAR -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <div class="brand-title"><span class="brand-dot"></span>CARBON BUDGET DESK</div>
+        <div class="brand-sub">Global Emissions &amp; Affordability Simulator</div>
+      </div>
+
+      <div class="sim-clock">
+        <span class="sim-clock-label">Sim Year</span>
+        <span class="sim-clock-year" id="year-display">2025</span>
+        <span class="sim-clock-em" id="emissions-readout">40.0 GtCO₂/yr</span>
+      </div>
+
+      <div class="gauge-card" id="gauge-temp-card" title="Projected 2100 Global Warming">
+        <canvas id="temp-dial-canvas"></canvas>
+      </div>
+
+      <div class="gauge-card" id="gauge-cost-card" title="Household Monthly Electricity Cost">
+        <canvas id="cost-gauge-canvas"></canvas>
+      </div>
+
+      <div class="gauge-card" id="gauge-budget-card" title="Policy Subsidy Reserve">
+        <canvas id="budget-gauge-canvas"></canvas>
+      </div>
+
+      <div class="top-controls">
+        <button class="desk-btn primary" id="btn-play">RUN</button>
+        <button class="desk-btn" id="btn-step" title="Advance 5 simulation years">+5Y</button>
+        <button class="desk-btn" id="btn-reset">RESET</button>
+        <button class="desk-btn" id="btn-mute">SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- OBJECTIVE STRIP -->
+    <div class="objective-strip" id="objective-strip">
+      <span>
+        <strong>Mission:</strong> Hold projected 2100 warming <strong>&lt; 2.0°C</strong> while keeping household power <strong>≤ $185/mo</strong> and preventing subsidy depletion, backlash protests, and forest megafires.
+      </span>
+      <button class="obj-dismiss" id="btn-dismiss-obj" aria-label="Dismiss objective banner">×</button>
+    </div>
+
+    <!-- 2. MULTI-PANEL DESK -->
+    <main class="main-grid">
+      <!-- LEFT: ENERGY MIX & TEMPERATURE TRAJECTORY -->
+      <section class="left-col">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Global Primary Energy Mix (EJ/yr • 2020–2100)</span>
+            <div class="legend">
+              <span class="legend-item"><i class="swatch" style="background:#22d3ee"></i>Renewables</span>
+              <span class="legend-item"><i class="swatch" style="background:#818cf8"></i>Nuc/Hydro</span>
+              <span class="legend-item"><i class="swatch" style="background:#facc15"></i>Gas</span>
+              <span class="legend-item"><i class="swatch" style="background:#f97316"></i>Oil</span>
+              <span class="legend-item"><i class="swatch" style="background:#64748b"></i>Coal</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="energy-chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Global Temperature Trajectory (°C vs Pre-Industrial)</span>
+            <div class="legend">
+              <span class="legend-item"><i class="swatch" style="background:#22d3ee"></i>2.0°C Target</span>
+              <span class="legend-item"><i class="swatch" style="background:#94a3b8"></i>Baseline (+3.2°C)</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="temp-chart-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: FIVE-SECTOR LEVERS & CRISIS TICKER -->
+      <section class="right-col">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Five-Sector Policy Desk</span>
+            <div class="preset-row">
+              <button class="mini-btn" id="btn-preset-balanced" title="Load a balanced systems pathway">Balanced Mix</button>
+              <button class="mini-btn" id="btn-preset-sprint" title="Test aggressive spending &amp; cost shock">Max Sprint</button>
+            </div>
+          </div>
+          <div class="levers-container" id="levers-container"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">System Risk &amp; Event Ticker</span>
+          </div>
+          <div class="risk-row">
+            <div class="risk-pill">
+              <div class="risk-label-row">
+                <span>PROTEST PRESSURE</span>
+                <span style="color:#fbbf24">COST &gt; $185</span>
+              </div>
+              <div class="risk-bar"><div class="risk-fill protest" id="protest-meter-fill"></div></div>
+            </div>
+            <div class="risk-pill">
+              <div class="risk-label-row">
+                <span>WILDFIRE SINK RISK</span>
+                <span id="wildfire-risk-val">0%</span>
+              </div>
+              <div class="risk-bar"><div class="risk-fill wildfire" id="wildfire-meter-fill"></div></div>
+            </div>
+          </div>
+          <div class="ticker-list" id="ticker-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div class="overlay" id="title-overlay">
+    <div class="modal-card">
+      <div class="modal-kicker">Global Systems Policy Simulator</div>
+      <h1 class="modal-title">CARBON BUDGET DESK</h1>
+      <p class="modal-desc">
+        Step into the analyst's chair. Balance five energy &amp; climate policy levers from 2025 to 2100 to hold warming under <strong>2.0°C</strong> without triggering power-bill protests, subsidy collapse, or megafires.
+      </p>
+      <div class="modal-pillars">
+        <div class="pillar">
+          <strong>&lt; 2.0°C Target</strong>
+          <span>Cut coal, oil, gas &amp; methane to bend the 2100 curve.</span>
+        </div>
+        <div class="pillar">
+          <strong>≤ $185/mo Power</strong>
+          <span>Pair efficiency with EVs to avoid backlash rollbacks.</span>
+        </div>
+        <div class="pillar">
+          <strong>Guard Sinks</strong>
+          <span>Keep reserves funded &amp; cool early to protect forests.</span>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-start">START SIMULATION</button>
+    </div>
+  </div>
+
+  <!-- EVALUATION MODAL -->
+  <div class="overlay hidden" id="eval-modal">
+    <div class="modal-card">
+      <div class="modal-kicker">2100 Century Evaluation</div>
+      <div class="eval-grade" id="eval-grade">A</div>
+      <h2 class="modal-title" id="eval-headline" style="font-size:24px;">Global Warming Held Under 2.0°C</h2>
+      <p class="modal-desc" id="eval-subtext"></p>
+      <div class="eval-stats" id="eval-stats"></div>
+      <button class="cta-btn" id="btn-eval-restart">RUN NEW SCENARIO</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

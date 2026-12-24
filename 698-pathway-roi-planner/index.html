@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Pathway ROI Planner</title>
+  <style>
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-base: #0b1120;
+      --bg-panel: #131c31;
+      --bg-card: #1a2640;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font-ui: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      --font-mono: 'SpaceMono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 18% 12%, #172542 0%, #0b1120 60%);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    /* Top Advisory Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #38bdf8, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: #0b1120;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      letter-spacing: 0.01em;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+      font-size: 12px;
+      color: #a7f3d0;
+    }
+
+    .score-pill strong {
+      font-family: var(--font-mono);
+      color: #34d399;
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #223152;
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .btn.primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0f766e);
+    }
+
+    .btn.muted {
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left Column: Pathways + KPIs + Timeline Chart */
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .pathway-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pathway-tab {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 7px 9px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .pathway-tab:hover {
+      background: var(--bg-card);
+    }
+
+    .pathway-tab.active {
+      background: rgba(30, 44, 74, 0.96);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    }
+
+    .tab-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      line-height: 1.1;
+    }
+
+    .tab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tab-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-yr {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .tab-networth {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .dti-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .dti-badge {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.04em;
+    }
+
+    .dti-badge.safe {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .dti-badge.caution {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .dti-badge.high_risk {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(245, 158, 11, 0.7);
+      animation: amberPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes amberPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.65); }
+    }
+
+    .pos { color: #34d399 !important; }
+    .neg { color: #fb7185 !important; }
+    .warn { color: #fbbf24 !important; }
+
+    /* Flashing Amber Risk Banner */
+    .risk-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(120, 53, 15, 0.42);
+      border: 1px solid rgba(245, 158, 11, 0.75);
+      color: #fef3c7;
+      font-size: 12px;
+      flex-shrink: 0;
+      animation: amberPulse 1.4s infinite ease-in-out;
+    }
+
+    .risk-banner.hidden {
+      display: none;
+    }
+
+    .risk-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #0b1120;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Chart Panel */
+    .chart-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .chart-title {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .compare-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 150px;
+      width: 100%;
+    }
+
+    #timeline-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .year-inspector-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(11, 17, 32, 0.72);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .ys-tag {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    /* Right Controls Sidebar */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .controls-col::-webkit-scrollbar {
+      width: 5px;
+    }
+    .controls-col::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 99px;
+    }
+
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+    }
+
+    .slider-meta label {
+      color: #cbd5e1;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11.5px;
+      color: #f8fafc;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .stress-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .stress-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .stress-btn.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      color: #fef3c7;
+      font-weight: 700;
+    }
+
+    .stress-btn[data-stress="0"].active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #2dd4bf;
+      cursor: pointer;
+    }
+
+    .cert-note {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .cert-note.eligible {
+      color: #5eead4;
+    }
+
+    .milestone-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .milestone-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .milestone-chip.done {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+    }
+
+    .ms-icon {
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    /* Overlays (Title & Decision Report) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 13, 25, 0.78);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      background: linear-gradient(165deg, #16223b 0%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #38bdf8;
+    }
+
+    .modal-title {
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.1;
+      color: #f8fafc;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .pathway-pills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pathway-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+
+    .cta-btn {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 13px 22px;
+      border-radius: 11px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #f8fafc;
+      cursor: pointer;
+      min-height: 46px;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Decision Report Table */
+    .report-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .report-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .report-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .report-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .report-badge {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .report-badge.safe { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid #10b981; }
+    .report-badge.caution { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid #f59e0b; }
+    .report-badge.high_risk { background: rgba(244, 63, 94, 0.22); color: #fda4af; border: 1px solid #f43f5e; }
+
+    .report-table-head, .report-row {
+      display: grid;
+      grid-template-columns: 38px 1.6fr 76px 64px 96px;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .report-table-head {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report-table {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .report-row {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: var(--font-mono);
+    }
+
+    .report-row.selected {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(30, 44, 74, 0.78);
+    }
+
+    .rr-name {
+      font-family: var(--font-ui);
+      font-weight: 700;
+    }
+
+    /* Hide HUD DOM behind title overlay so screen-reader & layout audits see clean modal */
+    body.screen-title .app-shell {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Compact & Mobile Landscape Responsive Reflow */
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1.42fr) minmax(245px, 1fr);
+      }
+      .brand-sub {
+        display: none;
+      }
+      .tab-yr {
+        display: none;
+      }
+      .tab-top {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .app-shell {
+        padding: 5px 8px;
+        gap: 4px;
+      }
+      .top-bar {
+        padding: 4px 10px;
+      }
+      .pathway-tab {
+        padding: 4px 6px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .kpi-card {
+        padding: 4px 6px;
+      }
+      .kpi-label {
+        font-size: 9px;
+      }
+      .kpi-value {
+        font-size: 12px;
+      }
+      .chart-header {
+        padding: 4px 10px;
+        font-size: 11px;
+      }
+      .chart-canvas-wrap {
+        min-height: 0;
+      }
+      .year-inspector-strip {
+        padding: 3px 10px;
+        font-size: 10px;
+      }
+      .panel-card {
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .modal-card {
+        padding: 16px 20px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body class="screen-title">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark">ROI</div>
+        <div>
+          <div class="brand-title">Pathway ROI Planner</div>
+          <div class="brand-sub">10-Year Post-Secondary Cash Flow &amp; DTI Decision Modeler</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="score-pill">Readiness <strong id="readiness-score">0/100</strong></div>
+        <button id="btn-mute" class="btn" type="button">Audio On</button>
+        <button id="btn-reset" class="btn" type="button">Reset</button>
+        <button id="btn-finalize" class="btn primary" type="button">Decision Report</button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="workspace">
+      <!-- Left: Pathway Comparison + KPIs + Timeline Chart -->
+      <section class="main-col">
+        <div id="pathway-tabs" class="pathway-tabs"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Break-Even</span>
+            <span id="kpi-breakeven" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">10-Yr Net Worth</span>
+            <span id="kpi-networth" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">NPV (4%)</span>
+            <span id="kpi-npv" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Opp. Cost</span>
+            <span id="kpi-oppcost" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">DTI Comfort</span>
+            <div class="dti-row">
+              <span id="dti-value" class="kpi-value" style="font-size:13px">--</span>
+              <span id="dti-badge" class="dti-badge safe">SAFE</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="risk-banner" class="risk-banner hidden">
+          <span class="risk-icon">!</span>
+          <span id="risk-banner-text">High financial risk detected under current assumptions.</span>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-header">
+            <span class="chart-title">10-Year Cumulative Net Worth Projection (Years 1–10)</span>
+            <label class="compare-label">
+              <input id="chk-compare-all" type="checkbox" checked>
+              Compare All 4 Pathways
+            </label>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="timeline-canvas"></canvas>
+          </div>
+          <div id="year-inspector-strip" class="year-inspector-strip"></div>
+        </div>
+      </section>
+
+      <!-- Right: Interactive Modeler Controls -->
+      <aside class="controls-col">
+        <div class="panel-card">
+          <div class="card-head">
+            <span id="active-pathway-title" class="card-title">Local Public University</span>
+          </div>
+          <div id="active-pathway-tagline" class="card-sub">4-yr degree · Moderate tuition</div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-tuition">Annual Tuition &amp; Fees</label>
+              <span id="val-tuition" class="slider-val">$11,500</span>
+            </div>
+            <input id="sl-tuition" type="range" min="0" max="40000" step="500">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-grants">Grants &amp; Scholarships / yr</label>
+              <span id="val-grants" class="slider-val">$3,500</span>
+            </div>
+            <input id="sl-grants" type="range" min="0" max="30000" step="500">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-living">Annual Living Costs</label>
+              <span id="val-living" class="slider-val">$12,000</span>
+            </div>
+            <input id="sl-living" type="range" min="6000" max="24000" step="500">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-salary">Starting Salary / yr</label>
+              <span id="val-salary" class="slider-val">$58,000</span>
+            </div>
+            <input id="sl-salary" type="range" min="30000" max="95000" step="1000">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-growth">Annual Salary Growth</label>
+              <span id="val-growth" class="slider-val">5.5%</span>
+            </div>
+            <input id="sl-growth" type="range" min="1" max="10" step="0.5">
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">Stress-Test &amp; Mid-Decade Events</span>
+          </div>
+          <div class="slider-meta">
+            <label>Conservative Earnings Stress-Test</label>
+          </div>
+          <div class="stress-group">
+            <button type="button" class="stress-btn active" data-stress="0">Base 0%</button>
+            <button type="button" class="stress-btn" data-stress="15">-15% Dip</button>
+            <button type="button" class="stress-btn" data-stress="20">-20% Severe</button>
+          </div>
+
+          <label class="toggle-row">
+            <span>Inflation Crunch (Yr 5–6, +14% Costs)</span>
+            <input id="chk-inflation" type="checkbox" checked>
+          </label>
+
+          <label class="toggle-row">
+            <span>Certification Bonus (Yr 5 Contract)</span>
+            <input id="chk-cert-bonus" type="checkbox" checked>
+          </label>
+          <div id="cert-bonus-note" class="cert-note">Applies to Vocational &amp; Apprenticeship tracks</div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">Budget Trim Trade-Offs</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-housing-trim">Housing Expense Trim</label>
+              <span id="val-housing-trim" class="slider-val">-0%</span>
+            </div>
+            <input id="sl-housing-trim" type="range" min="0" max="20" step="2">
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-textbook-trim">Textbook &amp; Supply Trim</label>
+              <span id="val-textbook-trim" class="slider-val">-$0/yr</span>
+            </div>
+            <input id="sl-textbook-trim" type="range" min="0" max="1800" step="150">
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <span class="card-title">Planner Milestones</span>
+          </div>
+          <div id="milestone-list" class="milestone-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Financial Literacy Decision Modeler</div>
+      <h1 class="modal-title">Pathway ROI Planner</h1>
+      <p class="modal-desc">
+        Compare four post-secondary pathways over a 10-year horizon. Adjust tuition, scholarships,
+        living costs, and salary growth, then stress-test repayment safety against conservative
+        earnings and a mid-decade inflation crunch.
+      </p>
+      <div class="pathway-pills">
+        <div class="pathway-pill"><span class="tab-dot" style="background:#38bdf8"></span>Local Public University</div>
+        <div class="pathway-pill"><span class="tab-dot" style="background:#a78bfa"></span>Scholarship Abroad</div>
+        <div class="pathway-pill"><span class="tab-dot" style="background:#2dd4bf"></span>Vocational Tech Diploma</div>
+        <div class="pathway-pill"><span class="tab-dot" style="background:#f59e0b"></span>Gap-Year Apprenticeship</div>
+      </div>
+      <button id="btn-start" class="cta-btn" type="button">Start Planning</button>
+    </div>
+  </div>
+
+  <!-- Decision Report Overlay -->
+  <div id="report-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-eyebrow">10-Year Advisory Comparison</div>
+      <h2 class="modal-title" style="font-size:24px;">Decision Report</h2>
+      <div id="report-summary"></div>
+      <button id="btn-restart" class="cta-btn" type="button">Continue Modeling</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Torque &amp; Tackle Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #101923;
+      --plate-steel: rgba(20, 30, 42, 0.92);
+      --plate-steel-hi: rgba(31, 46, 64, 0.94);
+      --brass: #d4a24c;
+      --brass-bright: #f2c975;
+      --brass-dark: #8c6523;
+      --blueprint: #38bdf8;
+      --blueprint-dim: rgba(56, 189, 248, 0.2);
+      --emerald: #34d399;
+      --danger: #f87171;
+      --text-main: #edf2f7;
+      --text-muted: #9eb3c7;
+      --border-steel: rgba(160, 185, 210, 0.26);
+      --font-ui: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD Overlay */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Workshop Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .steel-plate {
+      background: linear-gradient(180deg, rgba(30, 44, 60, 0.94) 0%, rgba(16, 25, 36, 0.96) 100%);
+      border: 1.5px solid var(--border-steel);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+    }
+
+    .brass-plate {
+      background: linear-gradient(180deg, #e5b864 0%, #b3802e 100%);
+      border: 1.5px solid #f7dc9d;
+      color: #151c24;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .brass-plate:hover {
+      filter: brightness(1.08);
+    }
+
+    .brass-plate:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-steel {
+      background: linear-gradient(180deg, #2b3e54 0%, #1a2838 100%);
+      border: 1.5px solid rgba(176, 198, 220, 0.35);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn-steel:hover {
+      border-color: var(--brass);
+      background: linear-gradient(180deg, #354c66 0%, #203144 100%);
+    }
+
+    .btn-steel:active {
+      transform: translateY(1px);
+    }
+
+    .btn-steel.active {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #4b3d22 0%, #2e2514 100%);
+      color: var(--brass-bright);
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #8f2d2d 0%, #5e1a1a 100%);
+      border-color: #f87171;
+      color: #fff;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #1d7a59 0%, #12523c 100%);
+      border-color: #5eead4;
+      color: #fff;
+    }
+
+    #challenge-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      max-width: 100%;
+    }
+
+    .discipline-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(212, 162, 76, 0.18);
+      border: 1px solid var(--brass);
+      color: var(--brass-bright);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    #challenge-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    #challenge-goal {
+      font-size: 12.5px;
+      color: #cbe3f9;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    #top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--brass-bright);
+    }
+
+    /* Live Telemetry Strip (Right side / Floating below top bar) */
+    #telemetry-bar {
+      align-self: flex-end;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+      max-width: 290px;
+    }
+
+    .telemetry-card {
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .telemetry-label {
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .telemetry-val.good {
+      color: var(--emerald);
+    }
+
+    .telemetry-val.warn {
+      color: var(--danger);
+    }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(14, 34, 56, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 4px;
+      padding: 4px 7px;
+      text-align: center;
+    }
+
+    /* Center Status Toast */
+    #status-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      text-align: center;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      max-width: min(92vw, 520px);
+    }
+
+    #status-banner.info {
+      background: rgba(18, 34, 52, 0.95);
+      border: 1.5px solid var(--blueprint);
+      color: #e0f2fe;
+    }
+
+    #status-banner.error {
+      background: rgba(74, 18, 18, 0.96);
+      border: 1.5px solid var(--danger);
+      color: #fee2e2;
+    }
+
+    #status-banner.success {
+      background: rgba(13, 62, 46, 0.96);
+      border: 1.5px solid var(--emerald);
+      color: #d1fae5;
+    }
+
+    /* Bottom Workbench Controls */
+    #bottom-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+    }
+
+    #rig-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(12, 20, 30, 0.68);
+      border: 1px solid rgba(160, 185, 210, 0.22);
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .ctrl-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #fff;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    #rig-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #test-btn {
+      padding: 9px 18px;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      min-height: 40px;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(15, 25, 38, 0.56) 0%, rgba(9, 15, 23, 0.84) 100%);
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 640px;
+      width: 100%;
+      padding: 28px 30px;
+      text-align: center;
+      position: relative;
+      border: 2px solid var(--brass);
+      background: linear-gradient(180deg, rgba(22, 34, 48, 0.94) 0%, rgba(12, 20, 30, 0.97) 100%);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(242, 201, 117, 0.22);
+      border-radius: 12px;
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .title-main span {
+      color: var(--brass-bright);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      color: #c8d9ea;
+      margin: 0 auto 18px auto;
+      max-width: 520px;
+      line-height: 1.45;
+    }
+
+    .discipline-badges {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .disc-chip {
+      background: rgba(16, 29, 43, 0.85);
+      border: 1px solid rgba(160, 185, 210, 0.28);
+      border-radius: 6px;
+      padding: 8px 6px;
+      font-size: 12px;
+      color: #dce9f7;
+    }
+
+    .disc-chip strong {
+      display: block;
+      color: var(--brass-bright);
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    #start-btn {
+      font-size: 17px;
+      padding: 13px 34px;
+      letter-spacing: 0.08em;
+      min-height: 48px;
+      text-transform: uppercase;
+    }
+
+    /* Modals (Challenges, Blueprints, Certified) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 14, 22, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: min(760px, 96vw);
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(14, 23, 34, 0.96);
+      border-bottom: 1px solid var(--border-steel);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: 0.05em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .challenge-card {
+      background: rgba(20, 32, 46, 0.92);
+      border: 1.5px solid var(--border-steel);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .challenge-card:hover {
+      border-color: var(--brass-bright);
+      transform: translateY(-1px);
+    }
+
+    .challenge-card.current {
+      border-color: var(--blueprint);
+      box-shadow: 0 0 0 1px var(--blueprint);
+    }
+
+    .challenge-card.done {
+      border-color: var(--emerald);
+    }
+
+    .bp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .bp-card {
+      background: linear-gradient(180deg, #102a46 0%, #0b1d33 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bp-card.locked {
+      background: rgba(18, 26, 36, 0.9);
+      border-color: rgba(148, 163, 184, 0.25);
+      opacity: 0.72;
+    }
+
+    .bp-schematic {
+      background: rgba(7, 22, 39, 0.85);
+      border: 1px dashed rgba(125, 211, 252, 0.35);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 94px;
+    }
+
+    .certified-panel {
+      width: min(460px, 94vw);
+      padding: 22px 24px;
+      text-align: center;
+      border: 2px solid var(--emerald);
+    }
+
+    .certified-stamp {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--emerald);
+      border: 1.5px solid var(--emerald);
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .certified-title {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      color: #fff;
+    }
+
+    .certified-summary {
+      font-size: 14px;
+      color: #cbe3f9;
+      margin: 0 0 14px 0;
+      line-height: 1.45;
+    }
+
+    .certified-bp-note {
+      background: rgba(16, 42, 70, 0.9);
+      border: 1px solid var(--blueprint);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #bae6fd;
+    }
+
+    .certified-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact Phone / Landscape Mobile Layout (844x390 & narrow viewports) */
+    @media (max-width: 900px), (max-height: 500px) {
+      #hud-root {
+        padding: 6px 8px;
+      }
+      #challenge-header {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      #challenge-title {
+        font-size: 14px;
+      }
+      #challenge-goal {
+        font-size: 11.5px;
+      }
+      .btn-steel {
+        padding: 5px 9px;
+        font-size: 12px;
+        min-height: 36px;
+      }
+      .step-btn {
+        width: 36px;
+        height: 36px;
+      }
+      #telemetry-bar {
+        max-width: 220px;
+        margin-top: 4px;
+      }
+      .telemetry-card {
+        padding: 5px 8px;
+      }
+      .telemetry-val {
+        font-size: 12px;
+      }
+      #bottom-dock {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .ctrl-group {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .discipline-badges {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .title-card {
+        padding: 16px 18px;
+      }
+      .title-desc {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">ASVAB Mechanical &amp; Shop-Physics Workbench</div>
+      <h1 class="title-main">TORQUE &amp; <span>TACKLE</span> LAB</h1>
+      <p class="title-desc">
+        Step up to the master mechanic's bench. Rig block-and-tackle pulleys, balance lever fulcrums,
+        mesh steel gear trains without jamming, and pressurize hydraulic lifts to unlock vintage shop blueprints.
+      </p>
+      <div class="discipline-badges">
+        <div class="disc-chip"><strong>PULLEYS</strong>Count Strands (MA=N)</div>
+        <div class="disc-chip"><strong>LEVERS</strong>1st, 2nd &amp; 3rd Class</div>
+        <div class="disc-chip"><strong>GEARS</strong>Speed, Direction &amp; Jams</div>
+        <div class="disc-chip"><strong>HYDRAULICS</strong>F1 / A1 = F2 / A2</div>
+      </div>
+      <button id="start-btn" class="brass-plate" type="button">Enter Workshop</button>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <div id="top-bar">
+      <div id="challenge-header" class="steel-plate hud-interactive">
+        <span id="discipline-tag" class="discipline-tag">PULLEY</span>
+        <div>
+          <div id="challenge-title">1. Engine Hoist Basics</div>
+          <div id="challenge-goal">Lift 200 lbs with max 100 lbs effort</div>
+        </div>
+      </div>
+
+      <div id="top-actions" class="hud-interactive">
+        <div id="score-pill" class="steel-plate stat-pill">RIGS 0/12</div>
+        <button id="challenges-btn" class="btn-steel" type="button">Challenges</button>
+        <button id="blueprints-btn" class="btn-steel" type="button">Blueprints <span id="bp-count">(0/4)</span></button>
+        <button id="mute-btn" class="btn-steel" type="button" aria-label="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <div id="telemetry-bar">
+      <div class="steel-plate telemetry-card">
+        <div class="telemetry-row">
+          <span class="telemetry-label" id="tel-label-1">Mech. Advantage</span>
+          <span class="telemetry-val" id="tel-val-1">2.0 : 1</span>
+        </div>
+        <div class="telemetry-row">
+          <span class="telemetry-label" id="tel-label-2">Output Force</span>
+          <span class="telemetry-val" id="tel-val-2">200 lbs</span>
+        </div>
+        <div class="telemetry-row">
+          <span class="telemetry-label" id="tel-label-3">Constraint</span>
+          <span class="telemetry-val" id="tel-val-3">OK</span>
+        </div>
+        <div class="formula-box" id="tel-formula">MA = Strands = 2</div>
+      </div>
+    </div>
+
+    <div id="bottom-dock" class="steel-plate hud-interactive">
+      <div id="rig-controls"></div>
+      <div id="rig-actions">
+        <button id="reset-btn" class="btn-steel" type="button">Reset</button>
+        <button id="test-btn" class="brass-plate" type="button">Test Rig</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transient Status Toast -->
+  <div id="status-banner" class="hidden info"></div>
+
+  <!-- Challenge Selector Modal -->
+  <div id="challenges-modal" class="modal-backdrop hidden">
+    <div class="steel-plate modal-panel">
+      <div class="modal-header">
+        <h2>Workshop Challenges</h2>
+        <button id="close-challenges-btn" class="btn-steel" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="challenge-grid" class="challenge-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vintage Blueprints Modal -->
+  <div id="blueprints-modal" class="modal-backdrop hidden">
+    <div class="steel-plate modal-panel">
+      <div class="modal-header">
+        <h2>Vintage Blueprints Folio</h2>
+        <button id="close-blueprints-btn" class="btn-steel" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="bp-grid" class="bp-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rig Certified Overlay -->
+  <div id="certified-modal" class="modal-backdrop hidden">
+    <div class="steel-plate certified-panel">
+      <div class="certified-stamp">RIG CERTIFIED</div>
+      <h2 id="certified-title" class="certified-title">Challenge Complete!</h2>
+      <p id="certified-summary" class="certified-summary"></p>
+      <div id="certified-bp-note" class="certified-bp-note hidden"></div>
+      <div class="certified-actions">
+        <button id="replay-rig-btn" class="btn-steel" type="button">Tune Rig</button>
+        <button id="next-rig-btn" class="brass-plate" style="padding: 9px 20px; min-height: 40px;" type="button">Next Challenge</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

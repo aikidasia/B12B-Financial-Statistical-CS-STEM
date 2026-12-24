@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Spectral Forest Watch — Orbital Remote-Sensing Station</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060d18;
+      --bg-panel: rgba(10, 22, 38, 0.9);
+      --bg-panel-solid: #0a1626;
+      --bg-card: rgba(14, 30, 50, 0.88);
+      --border-cyan: rgba(34, 211, 238, 0.34);
+      --border-strong: rgba(34, 211, 238, 0.65);
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --text-main: #e2f1f8;
+      --text-muted: #8ab0c8;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    /* Subtle orbital scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(34, 211, 238, 0.025) 0px,
+        rgba(34, 211, 238, 0.025) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      z-index: 40;
+    }
+
+    /* ===================== TITLE OVERLAY ===================== */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background:
+        linear-gradient(180deg, rgba(6, 13, 24, 0.68) 0%, rgba(6, 13, 24, 0.45) 45%, rgba(6, 13, 24, 0.82) 100%),
+        url('assets/backgrounds/title_orbit.png') center/cover no-repeat;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #title-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .title-card {
+      max-width: 620px;
+      width: 100%;
+      background: rgba(7, 17, 30, 0.84);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(34, 211, 238, 0.08);
+      backdrop-filter: blur(8px);
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .title-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 8px var(--emerald-bright);
+      animation: pulse-dot 1.8s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 4.6vw, 46px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 1.8vw, 17px);
+      color: #b7d7ea;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(14, 30, 50, 0.78);
+      border: 1px solid rgba(34, 211, 238, 0.24);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .pillar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pillar-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .title-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #04131d;
+      background: linear-gradient(135deg, #22d3ee 0%, #34d399 100%);
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(52, 211, 153, 0.65);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .title-meta {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ===================== MAIN STATION SHELL ===================== */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      gap: 8px;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(16, 185, 129, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(34, 211, 238, 0.09), transparent 45%),
+        var(--bg-deep);
+    }
+
+    /* TOP TELEMETRY BAR */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .station-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .mission-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 3px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-chip strong {
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .stat-chip.accent-emerald strong {
+      color: var(--emerald-bright);
+    }
+
+    .stat-chip.accent-amber strong {
+      color: var(--amber);
+    }
+
+    .icon-btn {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(20, 42, 68, 0.85);
+      border: 1px solid var(--border-cyan);
+      border-radius: 6px;
+      padding: 6px 11px;
+      min-height: 34px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+    }
+
+    /* WORKSPACE SPLIT */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* LEFT: RADAR VIEWPORT COLUMN */
+    .radar-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .controls-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .band-group, .pass-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .strip-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .seg-btn {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      color: #b7d7ea;
+      background: rgba(14, 30, 50, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 6px;
+      padding: 6px 10px;
+      min-height: 34px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .seg-btn.active {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+    }
+
+    .seg-btn.active-ndvi {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald-bright);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.32);
+    }
+
+    .seg-btn.active-diff {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .radar-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: rgba(6, 14, 26, 0.95);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    #radar-canvas {
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* Legend bar inside radar footer */
+    .radar-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 6px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbe2f0;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .scale-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    /* Solar Flare Banner over Radar */
+    #flare-alert-banner {
+      position: absolute;
+      inset: 12px;
+      background: rgba(15, 8, 14, 0.82);
+      border: 2px solid var(--amber);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px;
+      text-align: center;
+      z-index: 15;
+      backdrop-filter: blur(4px);
+    }
+
+    #flare-alert-banner.hidden {
+      display: none;
+    }
+
+    .flare-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* RIGHT: TELEMETRY & TOOLS PANEL */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 10px 12px;
+      overflow-y: auto;
+    }
+
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(12, 26, 44, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 7px;
+      padding: 8px 10px;
+      min-height: 38px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: #ffffff;
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+    }
+
+    .tab-btn .badge-ready {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #031510;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 8px;
+      padding: 8px 11px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .coord-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid var(--cyan);
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    .reflectance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+
+    .metric-box {
+      background: rgba(7, 16, 28, 0.85);
+      border: 1px solid rgba(138, 176, 200, 0.22);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 1px;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .metric-value.red-band { color: #fb7185; }
+    .metric-value.nir-band { color: #38bdf8; }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbe7f6;
+      background: rgba(5, 13, 24, 0.9);
+      border: 1px dashed rgba(34, 211, 238, 0.35);
+      border-radius: 6px;
+      padding: 6px 9px;
+      margin-bottom: 7px;
+    }
+
+    .formula-box strong {
+      color: var(--emerald-bright);
+    }
+
+    /* Slider & Stepper */
+    .ndvi-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .ndvi-readout {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .stepper-mini {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(20, 44, 72, 0.95);
+      border: 1px solid var(--border-cyan);
+      border-radius: 5px;
+      padding: 3px 8px;
+      min-width: 38px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: rgba(34, 211, 238, 0.25);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 22px;
+      cursor: pointer;
+    }
+
+    /* Classification Radio Buttons */
+    .class-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+      margin: 7px 0;
+    }
+
+    .class-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(9, 20, 36, 0.92);
+      border: 1px solid rgba(138, 176, 200, 0.28);
+      border-radius: 7px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .class-btn span.range-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .class-btn.selected-healthy {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald-bright);
+      color: #ffffff;
+    }
+
+    .class-btn.selected-drought {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .class-btn.selected-logging {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: var(--crimson);
+      color: #ffffff;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-verify {
+      flex: 1;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #04131d;
+      background: linear-gradient(135deg, #22d3ee, #34d399);
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      min-height: 38px;
+      cursor: pointer;
+    }
+
+    .btn-verify:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(14, 34, 56, 0.9);
+      border: 1px solid var(--border-cyan);
+      border-radius: 7px;
+      padding: 6px 12px;
+      min-height: 38px;
+      cursor: pointer;
+    }
+
+    .feedback-msg {
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.38;
+      padding: 7px 9px;
+      border-radius: 6px;
+      min-height: 32px;
+      background: rgba(7, 16, 28, 0.7);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      color: #cde8f5;
+    }
+
+    .feedback-msg.ok {
+      border-color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+
+    .feedback-msg.err {
+      border-color: var(--crimson);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+    }
+
+    /* Flagged Queue Chips */
+    .queue-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .queue-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+      color: #fde68a;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .queue-chip.done {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
+
+    .queue-chip.active {
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    /* Report Area Steppers */
+    .report-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: rgba(7, 16, 28, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 7px;
+      margin-bottom: 8px;
+    }
+
+    .report-label {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .report-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .area-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .area-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      min-width: 62px;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    /* ===================== MODALS (SOLAR FLARE & MISSION COMPLETE) ===================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 10, 20, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-card.flare-card {
+      border-color: var(--amber);
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.25);
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      color: #b7d7ea;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    #flare-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+      background: #040b14;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .lock-bar-wrap {
+      margin-bottom: 12px;
+    }
+
+    .lock-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .lock-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .lock-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan), var(--emerald-bright));
+      transition: width 0.08s linear;
+    }
+
+    .slider-control {
+      display: grid;
+      grid-template-columns: 112px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-box {
+      background: rgba(14, 30, 50, 0.85);
+      border: 1px solid var(--border-cyan);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-box .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .summary-box .val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      margin-top: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===================== RESPONSIVE (EDITOR PANE & MOBILE LANDSCAPE / PORTRAIT) ===================== */
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 310px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-width: 760px), (max-height: 460px) {
+      .top-bar {
+        padding: 4px 10px;
+        min-height: 36px;
+      }
+      .mission-pill {
+        display: none;
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) 295px;
+        gap: 6px;
+      }
+      .controls-strip {
+        padding: 4px 6px;
+      }
+      .seg-btn {
+        font-size: 11px;
+        padding: 4px 7px;
+        min-height: 28px;
+      }
+      .radar-legend {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .side-panel {
+        padding: 6px 8px;
+      }
+      .title-card {
+        max-width: 680px;
+        padding: 14px 18px;
+      }
+      .title-badge {
+        font-size: 11px;
+        padding: 3px 10px;
+        margin-bottom: 8px;
+      }
+      .title-heading {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        font-size: 13px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .title-pillars {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .pillar {
+        padding: 7px 9px;
+      }
+      .pillar-title {
+        font-size: 11px;
+      }
+      .pillar-desc {
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      .btn-primary {
+        font-size: 15px;
+        padding: 9px 22px;
+        min-height: 44px;
+      }
+      .title-meta {
+        margin-top: 8px;
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 620px) and (orientation: portrait) {
+      #app-shell {
+        overflow-y: auto;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 52dvh auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-badge">
+        <span class="dot"></span>
+        <span>ORBITAL EARTH-OBSERVATION STATION // SAT-09</span>
+      </div>
+      <h1 class="title-heading">Spectral Forest Watch</h1>
+      <p class="title-subtitle">
+        Decode multi-spectral satellite imagery from orbit. Compute NDVI ratios, uncover illegal logging and drought stress, calibrate solar-flare interference, and file annual canopy conservation reports.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <div class="pillar-title">1. Spectral Bands</div>
+          <div class="pillar-desc">Switch RGB, Red, Near-Infrared (NIR), and NDVI heatmaps.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">2. NDVI Formula</div>
+          <div class="pillar-desc">Compute (NIR − Red) / (NIR + Red) to classify forest zones.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">3. Annual Passes</div>
+          <div class="pillar-desc">Compare Year 1 vs Year 2 canopy change in km² and clear solar flares.</div>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-mission" class="btn-primary" type="button">Launch Orbital Feed</button>
+      </div>
+      <div id="title-best-score" class="title-meta">BEST ANALYST SCORE: 0 PTS</div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="app-shell" class="hidden">
+    <header class="top-bar">
+      <div class="station-brand">
+        <span class="brand-title">SPECTRAL FOREST WATCH</span>
+        <span id="hud-mission-name" class="mission-pill">MISSION 1/3: EMERALD BASIN</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-chip">
+          <span>ZONES</span>
+          <strong id="hud-zones">0/3</strong>
+        </div>
+        <div class="stat-chip accent-amber">
+          <span>FLARE</span>
+          <strong id="hud-flare-status">CLEAR</strong>
+        </div>
+        <div class="stat-chip accent-emerald">
+          <span>SCORE</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio">AUDIO: ON</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: SATELLITE RADAR GRID -->
+      <section class="radar-column">
+        <div class="controls-strip">
+          <div class="band-group" role="group" aria-label="Spectral Band Filters">
+            <span class="strip-label">BAND:</span>
+            <button class="seg-btn" data-band="RGB" type="button">RGB</button>
+            <button class="seg-btn" data-band="RED" type="button">Red</button>
+            <button class="seg-btn" data-band="NIR" type="button">NIR</button>
+            <button class="seg-btn active-ndvi" data-band="NDVI" type="button">NDVI</button>
+          </div>
+          <div class="pass-group" role="group" aria-label="Satellite Pass Year">
+            <span class="strip-label">PASS:</span>
+            <button class="seg-btn" data-pass="1" type="button">Yr 1 Base</button>
+            <button class="seg-btn active" data-pass="2" type="button">Yr 2 Curr</button>
+            <button id="btn-diff-overlay" class="seg-btn" type="button">Δ Diff</button>
+          </div>
+        </div>
+
+        <div class="radar-stage" id="radar-stage">
+          <canvas id="radar-canvas" width="560" height="560"></canvas>
+          <div id="flare-alert-banner" class="hidden">
+            <div class="flare-title">SOLAR FLARE INTERFERENCE DETECTED</div>
+            <p class="modal-desc" style="margin-bottom:4px;max-width:360px;">
+              Coronal mass ejection is scrambling multi-spectral telemetry. Align the carrier wave to restore feed clarity.
+            </p>
+            <button id="btn-open-flare" class="btn-primary" type="button">Calibrate Signal</button>
+          </div>
+        </div>
+
+        <div class="radar-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="swatch" style="background:#10b981;"></span>Healthy / Regrowth (≥0.55)</span>
+            <span class="legend-item"><span class="swatch" style="background:#f59e0b;"></span>Drought (0.20–0.54)</span>
+            <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Logging (&lt;0.20)</span>
+            <span class="legend-item"><span class="swatch" style="background:#0f2942;border:1px solid #38bdf8;"></span>Water</span>
+          </div>
+          <span id="hud-grid-scale" class="scale-tag">CELL = 1 km²</span>
+        </div>
+      </section>
+
+      <!-- RIGHT: NDVI SCANNER & CONSERVATION REPORT -->
+      <aside class="side-panel">
+        <div class="panel-tabs">
+          <button id="tab-scanner" class="tab-btn active" type="button">NDVI Scanner</button>
+          <button id="tab-report" class="tab-btn" type="button">Area Report <span id="report-ready-badge" class="badge-ready hidden">GO</span></button>
+        </div>
+
+        <!-- SCANNER VIEW -->
+        <div id="panel-scanner">
+          <div class="section-card" style="margin-bottom:8px;">
+            <div class="section-header" style="margin-bottom:6px;">
+              <span class="section-title">Flagged Zones (Yr 2)</span>
+              <span id="mission-brief-short" style="font-size:11px;color:var(--text-muted);">Tap a target</span>
+            </div>
+            <div id="flagged-queue" class="queue-list"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-title">Zone Telemetry</span>
+              <span id="cell-coord" class="coord-pill">D4</span>
+            </div>
+
+            <div class="reflectance-grid">
+              <div class="metric-box">
+                <div class="metric-label">RED (0.66 μm)</div>
+                <div id="val-red" class="metric-value red-band">0.12</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">NIR (0.86 μm)</div>
+                <div id="val-nir" class="metric-value nir-band">0.76</div>
+              </div>
+            </div>
+
+            <div id="formula-display" class="formula-box">
+              NDVI = (NIR − Red) / (NIR + Red)<br>
+              = (0.76 − 0.12) / (0.76 + 0.12)
+            </div>
+
+            <!-- Interactive NDVI Calculator (shown for unverified flagged cells) -->
+            <div id="ndvi-calc-controls">
+              <div class="ndvi-input-row">
+                <span class="section-title" style="font-size:12px;">Computed NDVI:</span>
+                <span id="ndvi-slider-val" class="ndvi-readout">0.50</span>
+                <div class="stepper-mini">
+                  <button id="btn-ndvi-dec" class="mini-btn" type="button">−.01</button>
+                  <button id="btn-ndvi-inc" class="mini-btn" type="button">+.01</button>
+                </div>
+              </div>
+              <input id="ndvi-slider" type="range" min="-0.20" max="1.00" step="0.01" value="0.50" aria-label="Computed NDVI value">
+
+              <div class="class-grid" role="group" aria-label="Zone Classification">
+                <button class="class-btn" data-class="healthy" type="button">
+                  <span>Healthy Canopy / Regrowth</span>
+                  <span class="range-hint">≥ 0.55</span>
+                </button>
+                <button class="class-btn" data-class="drought" type="button">
+                  <span>Drought Stress</span>
+                  <span class="range-hint">0.20–0.54</span>
+                </button>
+                <button class="class-btn" data-class="logging" type="button">
+                  <span>Illegal Logging / Cleared</span>
+                  <span class="range-hint">&lt; 0.20</span>
+                </button>
+              </div>
+
+              <div class="action-row">
+                <button id="btn-hint" class="btn-secondary" type="button">Hint</button>
+                <button id="btn-verify-zone" class="btn-verify" type="button">Verify Zone</button>
+              </div>
+            </div>
+
+            <!-- Readout for non-flagged or already verified cells -->
+            <div id="cell-verified-box" class="hidden" style="margin-top:6px;">
+              <div style="font-family:var(--font-mono);font-size:14px;color:#ffffff;margin-bottom:4px;">
+                Actual NDVI: <strong id="verified-ndvi" style="color:var(--emerald-bright);">0.73</strong>
+              </div>
+              <div id="verified-status" style="font-size:13px;color:#b7d7ea;">
+                Status: Healthy Canopy
+              </div>
+            </div>
+
+            <div id="scanner-feedback" class="feedback-msg">
+              Select a pulsing flagged zone on the radar to compute its NDVI and classify canopy health.
+            </div>
+          </div>
+        </div>
+
+        <!-- ANNUAL REPORT VIEW -->
+        <div id="panel-report" class="hidden">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-title">Annual Canopy Change Report</span>
+              <span id="report-cell-area" class="coord-pill">1 km²/cell</span>
+            </div>
+            <p style="font-size:12px;color:#b7d7ea;line-height:1.4;margin-bottom:10px;">
+              Compare <strong>Yr 1 Base</strong> vs <strong>Yr 2 Curr</strong> (or toggle <strong>Δ Diff</strong> on the radar) and multiply changed cells by the cell area to file your orbital conservation report.
+            </p>
+
+            <div class="report-row">
+              <div>
+                <div class="report-label" style="color:#f87171;">Illegal Logging Loss</div>
+                <div class="report-sub">New cleared cells × area</div>
+              </div>
+              <div class="area-stepper">
+                <button class="mini-btn report-step" data-field="logging" data-dir="-1" type="button">−</button>
+                <span id="rep-logging" class="area-val">0 km²</span>
+                <button class="mini-btn report-step" data-field="logging" data-dir="1" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="report-row">
+              <div>
+                <div class="report-label" style="color:#fbbf24;">New Drought Stress</div>
+                <div class="report-sub">New stressed cells × area</div>
+              </div>
+              <div class="area-stepper">
+                <button class="mini-btn report-step" data-field="drought" data-dir="-1" type="button">−</button>
+                <span id="rep-drought" class="area-val">0 km²</span>
+                <button class="mini-btn report-step" data-field="drought" data-dir="1" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="report-row">
+              <div>
+                <div class="report-label" style="color:#34d399;">Canopy / Mangrove Regrowth</div>
+                <div class="report-sub">Recovered cells × area</div>
+              </div>
+              <div class="area-stepper">
+                <button class="mini-btn report-step" data-field="regrowth" data-dir="-1" type="button">−</button>
+                <span id="rep-regrowth" class="area-val">0 km²</span>
+                <button class="mini-btn report-step" data-field="regrowth" data-dir="1" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="btn-toggle-diff-from-report" class="btn-secondary" type="button">Highlight Δ</button>
+              <button id="btn-submit-report" class="btn-verify" type="button">Submit Report</button>
+            </div>
+
+            <div id="report-feedback" class="feedback-msg">
+              Verify all flagged zones first, then quantify annual km² canopy changes to transmit the report.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- SOLAR FLARE CALIBRATION MODAL -->
+  <div id="flare-modal" class="modal-backdrop hidden">
+    <div class="modal-card flare-card">
+      <div class="modal-title" style="color:var(--amber);">Solar Flare Signal Calibration</div>
+      <p class="modal-desc">
+        Align your cyan sensor wave with the emerald reference carrier to cancel solar static and restore multi-spectral feed clarity.
+      </p>
+      <canvas id="flare-canvas" width="510" height="155"></canvas>
+      <div class="lock-bar-wrap">
+        <div class="lock-bar-header">
+          <span>SIGNAL LOCK</span>
+          <strong id="flare-lock-pct" style="color:var(--cyan);">0%</strong>
+        </div>
+        <div class="lock-bar-track">
+          <div id="flare-lock-fill" class="lock-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="slider-control">
+        <label for="slider-freq">FREQ (Hz)</label>
+        <input id="slider-freq" type="range" min="1.0" max="5.0" step="0.1" value="2.0">
+        <span id="val-freq">2.0</span>
+      </div>
+      <div class="slider-control">
+        <label for="slider-amp">AMP (dB)</label>
+        <input id="slider-amp" type="range" min="0.3" max="1.0" step="0.05" value="0.5">
+        <span id="val-amp">0.50</span>
+      </div>
+      <div class="slider-control">
+        <label for="slider-phase">PHASE (rad)</label>
+        <input id="slider-phase" type="range" min="0" max="6.2" step="0.1" value="0.0">
+        <span id="val-phase">0.0</span>
+      </div>
+
+      <div class="action-row" style="margin-top:12px;">
+        <button id="btn-flare-lock" class="btn-verify" type="button" disabled>Restore Satellite Feed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION COMPLETE / CAMPAIGN COMPLETE MODAL -->
+  <div id="mission-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="mission-modal-title" class="modal-title" style="color:var(--emerald-bright);">Conservation Report Transmitted</div>
+      <p id="mission-modal-desc" class="modal-desc">
+        Orbital telemetry verified. Conservation teams have been dispatched to the flagged logging sectors.
+      </p>
+      <div class="summary-stats">
+        <div class="summary-box">
+          <div class="lbl">Mission Score</div>
+          <div id="sum-mission-score" class="val">+650</div>
+        </div>
+        <div class="summary-box">
+          <div class="lbl">Total Score</div>
+          <div id="sum-total-score" class="val">650</div>
+        </div>
+        <div class="summary-box">
+          <div class="lbl">Analyst Rank</div>
+          <div id="sum-rank" class="val">S</div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="btn-next-mission" class="btn-primary" style="width:100%;" type="button">Next Orbital Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

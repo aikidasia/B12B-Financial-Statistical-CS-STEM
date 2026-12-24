@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Tame the Bullwhip — Supply-Chain Inventory &amp; Bullwhip-Effect Sim</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1320;
+      --panel-bg: rgba(13, 22, 37, 0.92);
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --panel-border-strong: rgba(56, 189, 248, 0.55);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --cobalt: #60a5fa;
+      --violet: #a78bfa;
+      --orange: #fb923c;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP KPI & PLAYBACK BAR */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, rgba(9, 16, 29, 0.96) 0%, rgba(13, 22, 37, 0.88) 100%);
+      border-bottom: 1px solid var(--panel-border);
+      min-height: 46px;
+      flex-shrink: 0;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      padding-right: 6px;
+      border-right: 1px solid rgba(148, 163, 184, 0.2);
+      white-space: nowrap;
+    }
+
+    .week-pill {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 30px;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #7dd3fc;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+    }
+
+    .btn-active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      color: #7dd3fc;
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kpi-box {
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 6px;
+      padding: 2px 8px;
+      min-width: 84px;
+    }
+
+    .kpi-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .val-good { color: var(--emerald); }
+    .val-warn { color: var(--amber); }
+    .val-bad  { color: var(--red); }
+
+    /* EVENT BANNER (floats cleanly below top bar) */
+    #event-banner {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e0f2fe;
+      letter-spacing: 0.03em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s, background 0.2s;
+      max-width: 92vw;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #event-banner.banner-warn {
+      background: rgba(120, 53, 15, 0.92);
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    #event-banner.banner-alert {
+      background: rgba(127, 29, 29, 0.94);
+      border-color: var(--red);
+      color: #fee2e2;
+    }
+
+    /* BOTTOM COMMAND CONSOLE */
+    #bottom-deck {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.05fr) minmax(360px, 1.35fr);
+      gap: 10px;
+      padding: 8px 12px;
+      background: linear-gradient(0deg, rgba(9, 16, 29, 0.97) 0%, rgba(13, 22, 37, 0.92) 100%);
+      border-top: 1px solid var(--panel-border);
+      height: 186px;
+      flex-shrink: 0;
+    }
+
+    .deck-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .deck-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .deck-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-wrap: nowrap;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 3px;
+    }
+
+    .chart-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      width: 100%;
+    }
+
+    #bullwhip-chart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .seg-btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 7px;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-right: 1px solid rgba(148, 163, 184, 0.2);
+      cursor: pointer;
+      min-height: 26px;
+    }
+
+    .seg-btn:last-child {
+      border-right: none;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.26);
+      color: #ffffff;
+    }
+
+    /* CONTROLS GRID */
+    .controls-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-block {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* POS Data Sharing Switch */
+    .pos-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      background: rgba(127, 29, 29, 0.35);
+      color: #fecaca;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 28px;
+    }
+
+    .pos-toggle .led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+    }
+
+    .pos-toggle.on {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.24);
+      color: #a7f3d0;
+    }
+
+    .pos-toggle.on .led {
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    /* Sliders */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .slider-box {
+      background: rgba(11, 19, 32, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 16px;
+    }
+
+    .tier-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tier-tab {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      cursor: pointer;
+      min-height: 24px;
+    }
+
+    .tier-tab.active {
+      color: #ffffff;
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    /* OVERLAYS (Title, Tutorial, Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(7, 12, 22, 0.76);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, rgba(16, 27, 46, 0.97) 0%, rgba(10, 18, 32, 0.98) 100%);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.14);
+      max-width: 620px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 22px 26px;
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .title-h1 {
+      font-size: clamp(28px, 4.5vw, 42px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .title-sub {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .feature-item {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .feature-item h3 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .feature-item p {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cta {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      padding: 12px 28px;
+      border-radius: 9px;
+      border: 1px solid #7dd3fc;
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 50%, #38bdf8 100%);
+      color: #061322;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(14, 165, 233, 0.35);
+      min-height: 46px;
+    }
+
+    .btn-cta:hover {
+      filter: brightness(1.08);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-card .label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .stat-card .big {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .stat-card .sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      border: 2px solid var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--emerald);
+    }
+
+    .grade-badge.fail {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--red);
+    }
+
+    /* COMPACT / EDITOR PANE (~820px) & MOBILE LANDSCAPE (844x390) */
+    @media (max-width: 920px) {
+      .brand-badge { display: none; }
+      #top-bar { padding: 4px 8px; min-height: 40px; gap: 5px; }
+      #event-banner { top: 44px; font-size: 11px; padding: 3px 10px; }
+      .kpi-strip { gap: 5px; }
+      .kpi-box { min-width: 68px; padding: 2px 6px; }
+      .kpi-val { font-size: 11px; }
+      .btn { font-size: 11px; padding: 4px 7px; min-height: 28px; }
+      #bottom-deck {
+        grid-template-columns: 0.9fr 1.4fr;
+        height: 158px;
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .deck-card { padding: 5px 7px; }
+      .chart-legend { display: none; }
+    }
+
+    @media (max-height: 440px) {
+      #top-bar { min-height: 36px; padding: 3px 8px; }
+      #event-banner { top: 39px; font-size: 10px; padding: 2px 10px; }
+      #bottom-deck { height: 132px; padding: 4px 8px; gap: 6px; }
+      .deck-header { margin-bottom: 3px; }
+      .controls-body { gap: 4px; }
+      .ctrl-row { flex-wrap: nowrap; gap: 5px; }
+      .ctrl-label { font-size: 9px; }
+      .pos-toggle { padding: 2px 7px; font-size: 10px; min-height: 24px; gap: 5px; }
+      .seg-btn { padding: 2px 5px; font-size: 10px; min-height: 22px; }
+      .tier-tab { padding: 2px 5px; font-size: 9px; min-height: 20px; }
+      .slider-box { padding: 3px 6px; gap: 1px; }
+      input[type="range"] { height: 12px; }
+      .modal-backdrop { padding: 8px; }
+      .modal-card { padding: 12px 16px; max-width: 680px; }
+      .title-eyebrow { font-size: 9px; margin-bottom: 3px; }
+      .title-h1 { font-size: 22px; margin-bottom: 4px; }
+      .title-sub { font-size: 12px; margin-bottom: 8px; line-height: 1.3; }
+      .feature-grid { gap: 6px; margin-bottom: 10px; }
+      .feature-item { padding: 5px 8px; }
+      .feature-item h3 { font-size: 11px; margin-bottom: 1px; }
+      .feature-item p { font-size: 10px; line-height: 1.25; }
+      .btn-cta { padding: 8px 20px; font-size: 14px; min-height: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="hud-root" class="hidden">
+    <!-- TOP BAR -->
+    <header id="top-bar" class="interactive">
+      <div class="top-group">
+        <div class="brand-badge">TAME THE BULLWHIP</div>
+        <div id="week-pill" class="week-pill">W00 / 28</div>
+        <button id="btn-play" class="btn btn-primary" title="Play or Pause (Space)">▶ Play</button>
+        <button id="btn-step" class="btn" title="Advance 1 Week (Right Arrow)">+1W</button>
+        <button id="btn-speed" class="btn" title="Toggle Simulation Speed">1x</button>
+        <button id="btn-reset" class="btn" title="Restart Simulation">Reset</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box" title="Total Inventory Holding + Stockout Penalty Cost">
+          <span class="kpi-label">Total Cost</span>
+          <span id="kpi-cost" class="kpi-val">$0<span id="kpi-target" class="kpi-sub">/ $10k</span></span>
+        </div>
+        <div class="kpi-box" title="Percentage of Customer Demand Fulfilled">
+          <span class="kpi-label">Fulfillment</span>
+          <span id="kpi-fulfill" class="kpi-val val-good">100%</span>
+        </div>
+        <div class="kpi-box" title="Bullwhip Ratio: Factory Order Variance vs Customer Demand">
+          <span class="kpi-label">Bullwhip</span>
+          <span id="kpi-bullwhip" class="kpi-val">1.0x</span>
+        </div>
+      </div>
+
+      <div class="top-group">
+        <button id="btn-help" class="btn" title="Operations Guide">? Guide</button>
+        <button id="btn-mute" class="btn" title="Mute Audio (M)">SFX On</button>
+      </div>
+    </header>
+
+    <!-- LIVE EVENT BANNER -->
+    <div id="event-banner">Steady demand (100 u/wk). Prepare for Week 5 demand shift!</div>
+
+    <!-- BOTTOM COMMAND CONSOLE -->
+    <section id="bottom-deck" class="interactive">
+      <!-- LEFT: LIVE BULLWHIP WAVE CHART -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span class="deck-title">Bullwhip Telemetry</span>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#38bdf8"></i>Cust</span>
+            <span><i class="legend-dot" style="background:#34d399"></i>Ret</span>
+            <span><i class="legend-dot" style="background:#60a5fa"></i>Whl</span>
+            <span><i class="legend-dot" style="background:#a78bfa"></i>Dst</span>
+            <span><i class="legend-dot" style="background:#fb923c"></i>Fac</span>
+          </div>
+          <div class="seg-group">
+            <button id="chart-mode-orders" class="seg-btn active">Orders</button>
+            <button id="chart-mode-inv" class="seg-btn">Stock</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="bullwhip-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- RIGHT: OPERATIONS-RESEARCH CONTROLS -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span class="deck-title">Planner Controls</span>
+          <div class="tier-tabs" id="tier-tabs">
+            <button class="tier-tab active" data-tier="all">All Tiers</button>
+            <button class="tier-tab" data-tier="0">Retail</button>
+            <button class="tier-tab" data-tier="1">Wholesale</button>
+            <button class="tier-tab" data-tier="2">Distrib</button>
+            <button class="tier-tab" data-tier="3">Factory</button>
+          </div>
+        </div>
+
+        <div class="controls-body">
+          <div class="ctrl-row">
+            <button id="btn-pos" class="pos-toggle" title="Share real-time Customer POS demand with all 4 tiers (P)">
+              <span class="led"></span>
+              <span id="pos-text">POS Sharing: OFF</span>
+            </button>
+
+            <div class="ctrl-block">
+              <span class="ctrl-label">Moving Avg</span>
+              <div class="seg-group" id="ma-group">
+                <button class="seg-btn active" data-ma="1">1W</button>
+                <button class="seg-btn" data-ma="2">2W</button>
+                <button class="seg-btn" data-ma="4">4W</button>
+                <button class="seg-btn" data-ma="8">8W</button>
+              </div>
+            </div>
+
+            <div class="ctrl-block">
+              <span class="ctrl-label">Rationing</span>
+              <div class="seg-group" id="ration-group">
+                <button class="seg-btn active" data-ration="unrationed" title="Ship all available stock first-come">None</button>
+                <button class="seg-btn" data-ration="fair_share" title="Proportional rationing curbs panic orders during bottlenecks">Fair-Share</button>
+                <button class="seg-btn" data-ration="reserve" title="Hold 25% emergency buffer during shortages">Reserve</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-box">
+              <div class="slider-top">
+                <span class="ctrl-label">Reorder Point (ROP)</span>
+                <span id="rop-val" class="slider-val">180 u</span>
+              </div>
+              <input id="slider-rop" type="range" min="100" max="320" step="10" value="180">
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span class="ctrl-label">Safety Stock</span>
+                <span id="ss-val" class="slider-val">50 u</span>
+              </div>
+              <input id="slider-ss" type="range" min="10" max="160" step="10" value="50">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="title-eyebrow">Operations Research Simulation • 4-Tier Supply Network</div>
+      <h1 class="title-h1">Tame the Bullwhip</h1>
+      <p class="title-sub">
+        A tiny <strong>+5% bump</strong> in customer demand can snowball into massive warehouse overstock and crippling stockouts upstream. Stabilize the 28-week supply chain by keeping fulfillment <strong>≥95%</strong> and beating the cost target.
+      </p>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <h3>POS Data Sharing</h3>
+          <p>Broadcast live customer demand to all 4 tiers to eliminate blind upstream order amplification.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Moving-Average Forecast</h3>
+          <p>Switch between 1W, 2W, 4W, and 8W windows to smooth out temporary demand ripples.</p>
+        </div>
+        <div class="feature-item">
+          <h3>ROP &amp; Safety Stock</h3>
+          <p>Tune reorder points and buffers per tier to balance holding costs against stockout penalties.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Bottleneck Rationing</h3>
+          <p>When raw materials tighten in Week 15, switch to Fair-Share or Reserve rationing to survive.</p>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-start" class="btn-cta">Start Simulation</button>
+        <div id="best-record" style="font-family:var(--font-mono);font-size:12px;color:#94a3b8;">
+          No-Sharing Baseline: <strong id="title-baseline" style="color:#fb923c;">--</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLANNER'S GUIDE MODAL -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="title-eyebrow">Operations Field Guide</div>
+      <h2 style="font-size:22px;margin-bottom:10px;color:#fff;">How to Tame the Bullwhip Effect</h2>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <h3>1. Why Swings Amplify</h3>
+          <p>Each tier has a <strong>2-week lead time</strong>. When POS Sharing is OFF, each tier only sees orders from below, over-correcting for delays and creating wild upstream waves.</p>
+        </div>
+        <div class="feature-item">
+          <h3>2. POS Data Sharing</h3>
+          <p>Turn <strong>POS Sharing ON</strong> so Retailer, Wholesaler, Distributor, and Factory all forecast from real-time customer demand instead of noisy tier orders.</p>
+        </div>
+        <div class="feature-item">
+          <h3>3. Moving Averages &amp; Buffers</h3>
+          <p>Use <strong>4W–8W Moving Average</strong> to dampen demand noise. Set <strong>Safety Stock</strong> high enough to absorb bottlenecks, without triggering amber overstock holding fees.</p>
+        </div>
+        <div class="feature-item">
+          <h3>4. Raw Material Bottleneck</h3>
+          <p>During <strong>Weeks 15–17</strong>, raw supply drops to 82 u/wk. Use <strong>Fair-Share Rationing</strong> to prevent panic ordering and protect downstream fulfillment.</p>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:14px;">
+        <strong>Shortcuts:</strong> Space = Play/Pause • → = Step +1 Week • P = Toggle POS Sharing • M = Mute • Click any warehouse to tune that tier individually.
+      </div>
+      <div class="cta-row">
+        <button id="btn-close-help" class="btn-cta" style="padding:9px 22px;font-size:14px;min-height:40px;">Back to Console</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END-OF-RUN SUMMARY MODAL -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div id="summary-eyebrow" class="title-eyebrow">28-Week Operations Audit</div>
+          <h2 id="summary-title" style="font-size:26px;color:#fff;">Supply Chain Stabilized!</h2>
+        </div>
+        <div id="summary-grade" class="grade-badge">A</div>
+      </div>
+
+      <p id="summary-desc" style="font-size:13px;color:#cbd5e1;margin-top:8px;line-height:1.45;"></p>
+
+      <div class="summary-stats">
+        <div class="stat-card">
+          <div class="label">Total Cost</div>
+          <div id="sum-cost" class="big val-good">$8,420</div>
+          <div id="sum-savings" class="sub">vs $19k baseline</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Fulfillment</div>
+          <div id="sum-fulfill" class="big val-good">98.4%</div>
+          <div class="sub">Target ≥ 95.0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Bullwhip Index</div>
+          <div id="sum-bullwhip" class="big">1.2x</div>
+          <div id="sum-bullwhip-sub" class="sub">Lower is steadier</div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button id="btn-play-again" class="btn-cta">Run Again</button>
+        <button id="btn-inspect-board" class="btn" style="min-height:42px;padding:8px 16px;">Inspect Final Board</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Blueprint Angle Sprint</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --obsidian-deep: #05080f;
+      --obsidian-mid: #0b111e;
+      --obsidian-panel: rgba(9, 16, 28, 0.88);
+      --cyan: #00f0ff;
+      --cyan-soft: #7ceeff;
+      --mint: #4dffbe;
+      --amber: #ffc43d;
+      --danger: #ff4b6e;
+      --text-main: #eafaff;
+      --text-dim: #8bb4c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--obsidian-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- Top HUD & 60s Sprint Bar --- */
+    #hud {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sprint-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.16);
+    }
+
+    #timer-bar-fill {
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      background: linear-gradient(90deg, #00b8d4 0%, #00f0ff 65%, #b8fcff 100%);
+      transition: background 0.25s ease;
+    }
+
+    #timer-bar-fill.is-warn {
+      background: linear-gradient(90deg, #f59e0b 0%, #ffc43d 100%);
+    }
+
+    #timer-bar-fill.is-danger {
+      background: linear-gradient(90deg, #e11d48 0%, #ff4b6e 100%);
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-plate {
+      background: var(--obsidian-panel);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    #timer-text {
+      color: var(--cyan);
+      min-width: 58px;
+      text-align: right;
+    }
+
+    #timer-text.is-danger {
+      color: var(--danger);
+    }
+
+    #combo-badge {
+      border-color: rgba(0, 240, 255, 0.45);
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #combo-badge.is-hot {
+      border-color: var(--mint);
+      box-shadow: 0 0 14px rgba(77, 255, 190, 0.28);
+    }
+
+    #combo-badge.is-hot #combo-text {
+      color: var(--mint);
+    }
+
+    #combo-badge.is-blazing {
+      border-color: var(--amber);
+      box-shadow: 0 0 18px rgba(255, 196, 61, 0.38);
+    }
+
+    #combo-badge.is-blazing #combo-text {
+      color: var(--amber);
+    }
+
+    #mute-btn {
+      pointer-events: auto;
+      background: var(--obsidian-panel);
+      border: 1px solid rgba(0, 240, 255, 0.34);
+      border-radius: 8px;
+      color: var(--cyan-soft);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    #mute-btn:hover, #mute-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.14);
+      color: #ffffff;
+      outline: none;
+    }
+
+    #mute-btn.is-muted {
+      color: var(--text-dim);
+      border-color: rgba(139, 180, 199, 0.3);
+    }
+
+    /* --- Bottom Answer Chip Dock --- */
+    #answer-dock {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-height: 24px;
+    }
+
+    #prompt-text {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan-soft);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    #theorem-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mint);
+      background: rgba(77, 255, 190, 0.12);
+      border: 1px solid rgba(77, 255, 190, 0.45);
+      border-radius: 999px;
+      padding: 2px 10px;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #theorem-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chip-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .chip-btn {
+      pointer-events: auto;
+      position: relative;
+      background: linear-gradient(180deg, rgba(14, 26, 44, 0.94) 0%, rgba(8, 15, 28, 0.96) 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.48);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      min-height: 54px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(0, 240, 255, 0.06);
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .chip-btn:hover:not(:disabled), .chip-btn:focus-visible:not(:disabled) {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.22) 0%, rgba(10, 24, 42, 0.96) 100%);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.34);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .chip-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .chip-btn.is-wrong {
+      border-color: rgba(255, 75, 110, 0.72);
+      background: rgba(255, 75, 110, 0.14);
+      color: rgba(255, 150, 170, 0.65);
+      cursor: not-allowed;
+    }
+
+    .chip-key {
+      position: absolute;
+      top: 5px;
+      left: 8px;
+      font-size: 10px;
+      color: rgba(124, 238, 255, 0.55);
+    }
+
+    /* --- Title & Results Overlays --- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(7, 13, 24, 0.58) 0%, rgba(4, 7, 14, 0.86) 100%);
+      z-index: 20;
+    }
+
+    .blueprint-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(8, 14, 26, 0.92);
+      border: 1.5px solid rgba(0, 240, 255, 0.5);
+      border-radius: 16px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(0, 240, 255, 0.16), 0 20px 50px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+    }
+
+    .eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .game-title {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.42);
+    }
+
+    .subtitle {
+      margin: 0 auto 18px;
+      max-width: 420px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #b7d7e8;
+    }
+
+    .topic-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .topic-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan-soft);
+      background: rgba(0, 240, 255, 0.09);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    #title-best {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--mint);
+      margin-bottom: 18px;
+      letter-spacing: 0.05em;
+    }
+
+    .primary-btn {
+      width: 100%;
+      max-width: 280px;
+      min-height: 52px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.24) 0%, rgba(0, 184, 212, 0.22) 100%);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.34);
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.38) 0%, rgba(0, 184, 212, 0.32) 100%);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.55);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px);
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 0.03em;
+    }
+
+    /* Results grid */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .result-box {
+      background: rgba(5, 10, 18, 0.8);
+      border: 1px solid rgba(0, 240, 255, 0.26);
+      border-radius: 10px;
+      padding: 12px 10px;
+    }
+
+    .result-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .result-box-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .result-box-val.mint {
+      color: var(--mint);
+    }
+
+    #res-new-best {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(77, 255, 190, 0.16);
+      border: 1px solid var(--mint);
+      color: var(--mint);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    /* Hide desktop keybind hints on coarse touch screens */
+    @media (pointer: coarse) {
+      .chip-key {
+        display: none;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+
+    /* Compact phone landscape (e.g. 844x390) */
+    @media (max-height: 460px) {
+      .ui-layer {
+        padding: 8px 14px 10px;
+      }
+      #hud {
+        gap: 5px;
+      }
+      .stat-plate {
+        padding: 4px 10px;
+      }
+      .stat-val {
+        font-size: 15px;
+      }
+      .chip-btn {
+        min-height: 44px;
+        font-size: 16px;
+        padding: 6px 8px;
+      }
+      .blueprint-card {
+        padding: 16px 20px;
+      }
+      .topic-pills {
+        display: none;
+      }
+    }
+
+    /* Narrow portrait phone (e.g. 390x844) */
+    @media (max-width: 560px) {
+      .chip-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stat-plate {
+        padding: 5px 9px;
+        gap: 6px;
+      }
+      .stat-val {
+        font-size: 15px;
+      }
+      #prompt-text {
+        font-size: 13px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Blueprint Angle Sprint geometry canvas"></canvas>
+
+  <div class="ui-layer">
+    <!-- Top HUD -->
+    <header id="hud" class="hidden">
+      <div class="sprint-bar-wrap" role="progressbar" aria-label="60-second sprint timer">
+        <div id="timer-bar-fill"></div>
+      </div>
+      <div class="hud-row">
+        <div class="hud-stats">
+          <div class="stat-plate">
+            <span class="stat-label">Time</span>
+            <span id="timer-text" class="stat-val">60.0s</span>
+          </div>
+          <div class="stat-plate">
+            <span class="stat-label">Score</span>
+            <span id="score-text" class="stat-val">0</span>
+          </div>
+          <div id="combo-badge" class="stat-plate">
+            <span class="stat-label">Combo</span>
+            <span id="combo-text" class="stat-val">1x</span>
+          </div>
+          <div class="stat-plate">
+            <span class="stat-label">Solved</span>
+            <span id="solved-text" class="stat-val">0</span>
+          </div>
+        </div>
+        <button id="mute-btn" type="button">AUDIO ON</button>
+      </div>
+    </header>
+
+    <!-- Bottom Answer Dock -->
+    <section id="answer-dock" class="hidden" aria-label="Answer choices">
+      <div class="dock-header">
+        <span id="prompt-text">SOLVE [ ? ]</span>
+        <span id="theorem-pill">✓ THEOREM</span>
+      </div>
+      <div class="chip-grid">
+        <button id="chip-0" class="chip-btn" type="button"><span class="chip-key">1</span><span class="chip-val">--</span></button>
+        <button id="chip-1" class="chip-btn" type="button"><span class="chip-key">2</span><span class="chip-val">--</span></button>
+        <button id="chip-2" class="chip-btn" type="button"><span class="chip-key">3</span><span class="chip-val">--</span></button>
+        <button id="chip-3" class="chip-btn" type="button"><span class="chip-key">4</span><span class="chip-val">--</span></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="blueprint-card">
+      <div class="eyebrow">SAT / ACT VISUAL GEOMETRY DOJO</div>
+      <h1 class="game-title">Blueprint Angle Sprint</h1>
+      <p class="subtitle">
+        Spot geometric patterns on sight to unlock chained angles, side lengths, and coordinate circles before the 60-second sprint bar runs dry.
+      </p>
+      <div class="topic-pills">
+        <span class="topic-pill">30-60-90 / 45-45-90</span>
+        <span class="topic-pill">Pythagorean Triples</span>
+        <span class="topic-pill">Parallel Lines</span>
+        <span class="topic-pill">Circle &amp; Arc Ratios</span>
+        <span class="topic-pill">Circle Equations</span>
+      </div>
+      <div id="title-best" class="hidden"></div>
+      <button id="start-btn" class="primary-btn" type="button">Start Sprint</button>
+      <div class="controls-hint">Click chips or press keys 1–4 • Wrong clicks reset your combo chain</div>
+    </div>
+  </div>
+
+  <!-- Results Overlay -->
+  <div id="results-overlay" class="overlay hidden">
+    <div class="blueprint-card">
+      <div class="eyebrow">60-SECOND SPRINT COMPLETE</div>
+      <div id="res-new-best" class="hidden">NEW PERSONAL BEST</div>
+      <h2 class="game-title" style="font-size: clamp(24px, 4vw, 34px); margin-bottom: 6px;">Blueprint Debrief</h2>
+      <div class="results-grid">
+        <div class="result-box">
+          <div class="result-box-label">Final Score</div>
+          <div id="res-score" class="result-box-val">0</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-label">Max Combo</div>
+          <div id="res-max-combo" class="result-box-val mint">1x</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-label">Accuracy</div>
+          <div id="res-accuracy" class="result-box-val">100%</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-label">Diagrams Solved</div>
+          <div id="res-solved" class="result-box-val mint">0</div>
+        </div>
+      </div>
+      <div style="font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text-dim); margin-bottom: 18px;">
+        LIFETIME BEST: <span id="res-best" style="color: #ffffff;">0</span> PTS
+      </div>
+      <button id="play-again-btn" class="primary-btn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

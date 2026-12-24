@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Civic Grid Command — Sustainable Community Hub Simulation</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070d19;
+      --panel-bg: rgba(11, 20, 36, 0.94);
+      --panel-card: rgba(18, 31, 54, 0.92);
+      --border-cyan: rgba(34, 211, 238, 0.42);
+      --border-emerald: rgba(16, 185, 129, 0.55);
+      --border-amber: rgba(245, 158, 11, 0.55);
+      --border-rose: rgba(244, 63, 94, 0.6);
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Master Dashboard Ticker */
+    #master-hud {
+      width: 100%;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(7, 13, 25, 0.95) 0%, rgba(11, 20, 36, 0.86) 100%);
+      border-bottom: 1px solid var(--border-cyan);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 4px;
+    }
+
+    .hud-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .hud-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .metric-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 28, 48, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      min-height: 38px;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+
+    .metric-pill.flash-good {
+      border-color: var(--emerald);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
+    .metric-pill.flash-bad {
+      border-color: var(--rose);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .metric-val.amber { color: var(--amber); }
+    .metric-val.rose { color: var(--rose); }
+
+    .station-steps {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    .step-chip.active {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.4);
+      cursor: pointer;
+    }
+
+    .step-chip.done {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--emerald);
+      color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(15, 28, 48, 0.92);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Deck Prompt Bar */
+    #deck-footer {
+      margin-top: auto;
+      padding: 10px 18px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .deck-banner {
+      background: rgba(11, 20, 36, 0.9);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+      max-width: 94vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .deck-banner-text {
+      font-size: 14px;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+    }
+
+    .deck-banner-text strong {
+      color: var(--cyan);
+    }
+
+    /* Primary & Secondary Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+      color: #04101d;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 26px rgba(16, 185, 129, 0.55);
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: rgba(20, 35, 61, 0.92);
+      color: var(--cyan);
+      border-color: var(--border-cyan);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #160c02;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 13, 25, 0.48) 0%, rgba(7, 13, 25, 0.86) 100%);
+    }
+
+    .title-card {
+      width: min(640px, 94vw);
+      background: linear-gradient(160deg, rgba(11, 22, 42, 0.94) 0%, rgba(7, 14, 28, 0.96) 100%);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 40px rgba(34, 211, 238, 0.15);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border-emerald);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 14px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+      margin-bottom: 8px;
+    }
+
+    .title-subtitle {
+      font-size: 16px;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+    }
+
+    .title-stations-preview {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .preview-node {
+      background: rgba(15, 28, 48, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .preview-node span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .title-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Focused Station Console Modal */
+    #console-backdrop {
+      position: fixed;
+      inset: 0;
+      top: 62px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px 16px;
+      background: rgba(5, 10, 20, 0.58);
+      backdrop-filter: blur(4px);
+    }
+
+    .console-shell {
+      width: min(920px, 96vw);
+      max-height: calc(100dvh - 88px);
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), 0 0 32px rgba(34, 211, 238, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .console-header {
+      padding: 12px 18px;
+      background: linear-gradient(90deg, rgba(16, 32, 58, 0.96) 0%, rgba(10, 20, 38, 0.96) 100%);
+      border-bottom: 1px solid var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .console-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .console-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+
+    .console-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+    }
+
+    .console-body {
+      padding: 16px 20px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Shared Console UI Components */
+    .handoff-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--border-emerald);
+      font-size: 13px;
+    }
+
+    .handoff-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #d1fae5;
+    }
+
+    .handoff-item strong {
+      font-family: var(--font-mono);
+      color: #6ee7b7;
+    }
+
+    .sub-card {
+      background: var(--panel-card);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .sub-card h3 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .quote-box {
+      background: rgba(7, 13, 25, 0.85);
+      border-left: 4px solid var(--amber);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #fef3c7;
+      margin-bottom: 12px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 28, 48, 0.88);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    .choice-btn.selected {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.2);
+      box-shadow: 0 0 0 1px var(--cyan);
+    }
+
+    .choice-btn.correct {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .choice-btn.wrong {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.2);
+    }
+
+    .feedback-box {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+
+    .feedback-box.good {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--border-emerald);
+      color: #a7f3d0;
+    }
+
+    .feedback-box.bad {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: var(--border-rose);
+      color: #fecdd3;
+    }
+
+    .feedback-box.info {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: var(--border-cyan);
+      color: #cffafe;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-box {
+      background: rgba(7, 13, 25, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .kpi-box.ok { border-color: var(--border-emerald); }
+    .kpi-box.warn { border-color: var(--border-amber); }
+    .kpi-box.err { border-color: var(--border-rose); }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Sliders & Steppers */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(15, 28, 48, 0.95);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      height: 8px;
+      cursor: pointer;
+    }
+
+    /* Survey & Budget Bars */
+    .bar-track {
+      height: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.25s ease;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .ledger-table th, .ledger-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      text-align: right;
+    }
+
+    .ledger-table th:first-child, .ledger-table td:first-child {
+      text-align: left;
+    }
+
+    .ledger-table th {
+      color: var(--cyan);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    /* Modals (Help & Victory Grade) */
+    #help-backdrop, #victory-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 10, 20, 0.72);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-card {
+      width: min(680px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+    }
+
+    .grade-badge {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 48px;
+      font-weight: 700;
+      border: 3px solid var(--emerald);
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(7, 13, 25, 0.9) 100%);
+      color: #6ee7b7;
+      box-shadow: 0 0 32px rgba(16, 185, 129, 0.45);
+    }
+
+    .grade-badge.grade-S {
+      border-color: #fbbf24;
+      color: #fde68a;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.3) 0%, rgba(7, 13, 25, 0.92) 100%);
+      box-shadow: 0 0 38px rgba(251, 191, 36, 0.55);
+    }
+
+    .console-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+
+    .pill-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 28, 48, 0.85);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .pill-tab.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    .pill-tab.done {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    /* Responsive tweaks for phone & narrow editor panes */
+    @media (max-width: 920px) {
+      #master-hud {
+        padding: 6px 10px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .hud-title {
+        font-size: 13px;
+        letter-spacing: 0.04em;
+      }
+      .hud-metrics {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .metric-pill {
+        padding: 3px 7px;
+        min-height: 30px;
+        gap: 5px;
+      }
+      .metric-label {
+        font-size: 10px;
+      }
+      .metric-val {
+        font-size: 12px;
+      }
+      .step-chip {
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+      }
+      .icon-btn {
+        min-width: 36px;
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #deck-footer {
+        padding: 6px 10px 8px;
+      }
+      .deck-banner {
+        padding: 5px 12px;
+        gap: 10px;
+      }
+      .deck-banner-text {
+        font-size: 12px;
+      }
+      .deck-banner .btn {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 13px;
+      }
+      #console-backdrop {
+        top: 46px;
+        padding: 6px;
+      }
+      .console-shell {
+        max-height: calc(100dvh - 58px);
+      }
+      .console-body {
+        padding: 12px;
+      }
+      .console-title {
+        font-size: 17px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .title-stations-preview {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-height: 500px) {
+      #title-overlay {
+        padding: 10px;
+      }
+      .title-card {
+        padding: 14px 20px;
+        max-height: 96dvh;
+        overflow-y: auto;
+      }
+      .title-badge {
+        margin-bottom: 6px;
+        padding: 2px 10px;
+        font-size: 11px;
+      }
+      .title-card h1 {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      .title-subtitle {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      .title-desc {
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 12px;
+      }
+      .title-stations-preview {
+        margin-bottom: 12px;
+      }
+      .preview-node {
+        padding: 5px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Persistent Master Dashboard / Live Ticker -->
+    <header id="master-hud" class="interactive hidden" aria-label="Master Command Dashboard">
+      <div class="hud-brand">
+        <span class="hud-dot" id="hud-status-dot"></span>
+        <span class="hud-title">Civic Grid Command</span>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill" id="pill-funds">
+          <span class="metric-label">Funds</span>
+          <span class="metric-val cyan" id="hud-funds">$450,000</span>
+        </div>
+        <div class="metric-pill" id="pill-carbon">
+          <span class="metric-label">Carbon</span>
+          <span class="metric-val emerald" id="hud-carbon">120 tCO2e</span>
+        </div>
+        <div class="metric-pill" id="pill-readiness">
+          <span class="metric-label">Stations</span>
+          <div class="station-steps" id="hud-steps"></div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-help" type="button" title="How to Play">? Brief</button>
+        <button class="icon-btn" id="btn-mute" type="button" title="Toggle Audio">Audio: ON</button>
+      </div>
+    </header>
+
+    <!-- Bottom Contextual Deck Prompt -->
+    <footer id="deck-footer" class="hidden">
+      <div class="deck-banner interactive">
+        <span class="deck-banner-text" id="deck-prompt-text">Select <strong>Station 1: Environmental Impact Brief</strong> to begin.</span>
+        <button class="btn btn-primary" id="btn-open-active" type="button">Open Active Console</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated Phaser Command Deck) -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-badge">5-Station Civic Capstone Simulation</div>
+      <h1>Civic Grid Command</h1>
+      <div class="title-subtitle">Launch a Sustainable Community Hub</div>
+      <p class="title-desc">
+        Step into the director's chair. Audit environmental claims, engineer a solar microgrid, verify community survey statistics, balance a 5-year debt-free budget, and present the final executive launch memo.
+      </p>
+      <div class="title-stations-preview">
+        <div class="preview-node"><span>01</span>Impact Brief</div>
+        <div class="preview-node"><span>02</span>Solar Grid</div>
+        <div class="preview-node"><span>03</span>Survey Data</div>
+        <div class="preview-node"><span>04</span>5-Yr Budget</div>
+        <div class="preview-node"><span>05</span>Launch Memo</div>
+      </div>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start-mission" type="button" disabled>Initializing Deck…</button>
+        <button class="btn btn-secondary" id="btn-title-help" type="button">Mission Brief</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focused Station Console Overlay -->
+  <div id="console-backdrop" class="interactive hidden">
+    <div class="console-shell" role="dialog" aria-modal="true" aria-labelledby="console-title">
+      <div class="console-header">
+        <div class="console-header-left">
+          <span class="console-tag" id="console-tag">STATION 1 OF 5</span>
+          <h2 class="console-title" id="console-title">Environmental Impact Brief</h2>
+        </div>
+        <button class="btn btn-secondary" id="btn-close-console" type="button">Deck View</button>
+      </div>
+      <div class="console-body" id="console-body"></div>
+    </div>
+  </div>
+
+  <!-- How to Play / Quick Brief Modal -->
+  <div id="help-backdrop" class="interactive hidden">
+    <div class="modal-card">
+      <div class="console-header" style="margin: -24px -26px 16px; border-radius: 14px 14px 0 0;">
+        <div class="console-header-left">
+          <span class="console-tag">DIRECTOR'S OPERATIONS MANUAL</span>
+          <h2 class="console-title">How to Play Civic Grid Command</h2>
+        </div>
+        <button class="btn btn-secondary" id="btn-close-help" type="button">Close</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px; font-size:14px; line-height:1.55; color:#cbd5e1;">
+        <p><strong style="color:var(--cyan);">Objective:</strong> Guide the Oakridge Sustainable Community Hub from initial audit to ribbon-cutting launch — <strong>debt-free</strong> and <strong>carbon-neutral (≥ 100 tCO2e)</strong>.</p>
+        <div class="sub-card">
+          <h3>Connected 5-Station Pipeline</h3>
+          <ul style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+            <li><strong>1. Environmental Brief (Rhetoric):</strong> Spot rhetorical flaws and lock evidence-backed revisions to certify peak sun hours &amp; carbon target.</li>
+            <li><strong>2. Solar Microgrid (Physics/Math):</strong> Size solar kW &amp; battery kWh for 240 kWh/day load and 2-day backup autonomy without overspending.</li>
+            <li><strong>3. Community Survey (Statistics):</strong> Correct sampling bias, calculate weighted demand, and lock a conservative utilization rate.</li>
+            <li><strong>4. 5-Year Budget (Finance):</strong> Use your microgrid cost and verified revenue to reach break-even (Net ≥ $0, $0 debt) by Year 5.</li>
+            <li><strong>5. Executive Memo (Synthesis):</strong> Assemble your verified outputs from Stations 1–4 and submit to launch the Ribbon-Cutting Ceremony!</li>
+          </ul>
+        </div>
+        <p><strong style="color:var(--amber);">Watch Your Metrics:</strong> Mistakes drain Project Funds ($) and Carbon Credits (tCO2e), making later financial and carbon thresholds tighter. Tap any glowing console on the deck (or the top station chips) to focus in.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Celebratory Ribbon-Cutting & Final Grade Modal -->
+  <div id="victory-backdrop" class="interactive hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="title-badge" style="margin-bottom:10px;">Ribbon-Cutting Ceremony Complete</div>
+      <div class="grade-badge" id="victory-grade">S</div>
+      <h2 id="victory-headline" style="font-size:26px; margin-bottom:6px; color:#f8fafc;">Community Hub Launched!</h2>
+      <p id="victory-sub" style="font-size:14px; color:#cbd5e1; margin-bottom:18px;"></p>
+      <div class="kpi-grid" id="victory-kpis" style="text-align:left; margin-bottom:18px;"></div>
+      <div class="sub-card" style="text-align:left; margin-bottom:18px;">
+        <h3>Certified Launch Summary</h3>
+        <div id="victory-summary" style="font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btn-play-again" type="button">Play Again</button>
+        <button class="btn btn-secondary" id="btn-inspect-deck" type="button">View Command Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

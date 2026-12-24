@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>PID Tuning Bench</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(7, 14, 26, 0.92);
+      --border: #1e3a5f;
+      --cyan: #22d3ee;
+      --emerald: #00f5a0;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+      --red: #ff2a55;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050a14;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    /* Top Telemetry Bar */
+    #top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      background: linear-gradient(180deg, rgba(6, 13, 25, 0.96) 0%, rgba(6, 13, 25, 0.82) 100%);
+      border-bottom: 1px solid var(--border);
+      min-height: 50px;
+    }
+
+    #track-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    #track-pills::-webkit-scrollbar { display: none; }
+
+    .track-pill {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: rgba(15, 28, 48, 0.85);
+      border: 1px solid #243e63;
+      border-radius: 6px;
+      padding: 6px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .track-pill.active {
+      color: #04101d;
+      background: var(--cyan);
+      border-color: #7ef9ff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.4);
+    }
+    .track-pill.passed:not(.active) {
+      color: var(--emerald);
+      border-color: rgba(0, 245, 160, 0.45);
+    }
+
+    #top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #lock-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(5, 12, 24, 0.9);
+      border: 1px solid #1e3a5f;
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+
+    #lock-track {
+      width: 96px;
+      height: 10px;
+      background: #0d1b2e;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #1f3656;
+    }
+
+    #lock-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px rgba(0, 245, 160, 0.6);
+      transition: width 0.08s linear, background-color 0.15s ease;
+    }
+    #lock-fill[data-status="oscillating"] {
+      background: var(--red);
+      box-shadow: 0 0 10px rgba(255, 42, 85, 0.6);
+    }
+    #lock-fill[data-status="settling"] {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    #lock-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      min-width: 92px;
+      text-align: right;
+    }
+
+    .hud-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      background: rgba(15, 28, 48, 0.9);
+      border: 1px solid #2b4c78;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    .hud-btn.muted {
+      color: var(--muted);
+      border-color: #334155;
+    }
+
+    /* Bottom PID Control Console */
+    #pid-console {
+      pointer-events: auto;
+      background: linear-gradient(0deg, rgba(6, 12, 23, 0.98) 0%, rgba(9, 18, 34, 0.93) 100%);
+      border-top: 2px solid #1e3a5f;
+      padding: 8px 14px 10px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s ease;
+    }
+    #pid-console.fine-active {
+      border-top-color: var(--amber);
+      box-shadow: inset 0 2px 14px rgba(245, 158, 11, 0.14);
+    }
+
+    #console-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #track-hint {
+      font-size: 12px;
+      color: #93c5fd;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #console-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    #btn-fine {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fde68a;
+      background: rgba(38, 28, 10, 0.85);
+      border: 1px solid #92400e;
+      border-radius: 6px;
+      padding: 5px 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    #btn-fine.active {
+      color: #0b0f19;
+      background: var(--amber);
+      border-color: #fde68a;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+    }
+
+    #btn-next.ready {
+      color: #04131c;
+      background: var(--emerald);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 14px rgba(0, 245, 160, 0.5);
+    }
+
+    #sliders-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .knob-card {
+      background: rgba(5, 11, 22, 0.88);
+      border: 1px solid #1d3557;
+      border-radius: 8px;
+      padding: 7px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .knob-card[data-gain="p"] { border-left: 3px solid var(--cyan); }
+    .knob-card[data-gain="i"] { border-left: 3px solid var(--amber); }
+    .knob-card[data-gain="d"] { border-left: 3px solid var(--violet); }
+
+    .knob-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .knob-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .knob-card[data-gain="p"] .knob-title { color: var(--cyan); }
+    .knob-card[data-gain="i"] .knob-title { color: var(--amber); }
+    .knob-card[data-gain="d"] .knob-title { color: var(--violet); }
+
+    .knob-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 4px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 400;
+    }
+
+    .knob-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nudge-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid #294770;
+      background: #0d1d35;
+      color: #cbd5e1;
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .nudge-btn:active {
+      background: #1e3a5f;
+      color: #fff;
+    }
+
+    input[type="range"].pid-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: #12233d;
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+
+    input[type="range"].pid-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+      cursor: pointer;
+    }
+    .knob-card[data-gain="i"] input[type="range"]::-webkit-slider-thumb {
+      border-color: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+    }
+    .knob-card[data-gain="d"] input[type="range"]::-webkit-slider-thumb {
+      border-color: var(--violet);
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.55);
+    }
+
+    /* Fullscreen Title & Cleared Overlays */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(5, 12, 24, 0.62) 0%, rgba(4, 9, 18, 0.86) 100%);
+      backdrop-filter: blur(2px);
+      transition: opacity 0.22s ease;
+    }
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    body.on-title #hud-root {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      background: rgba(7, 15, 29, 0.94);
+      border: 2px solid #22d3ee;
+      border-radius: 12px;
+      padding: 24px 26px;
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.22), 0 16px 40px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin: 0 0 8px;
+      color: #f8fafc;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 16px;
+    }
+
+    .pid-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .legend-item {
+      background: rgba(12, 24, 44, 0.85);
+      border: 1px solid #1e3a5f;
+      border-radius: 7px;
+      padding: 8px 9px;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .legend-item b {
+      display: block;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #03111c;
+      background: linear-gradient(90deg, #22d3ee 0%, #00f5a0 100%);
+      border: none;
+      border-radius: 8px;
+      padding: 13px 28px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .primary-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 28px rgba(0, 245, 160, 0.65);
+    }
+    .primary-cta:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    #cleared-card {
+      border-color: var(--emerald);
+      box-shadow: 0 0 40px rgba(0, 245, 160, 0.25), 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    #cleared-grade {
+      color: var(--emerald);
+      border-color: rgba(0, 245, 160, 0.45);
+      background: rgba(0, 245, 160, 0.12);
+    }
+    #cleared-stats {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 12px 0 18px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    #cleared-stats b { color: #fff; }
+    .modal-btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact Mobile Landscape (e.g. 844x390) */
+    @media (max-height: 480px) {
+      #top-bar {
+        min-height: 38px;
+        padding: 4px 10px;
+        padding-left: max(52px, env(safe-area-inset-left));
+      }
+      .track-pill {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+      #lock-meter { padding: 3px 7px; }
+      #lock-track { width: 64px; height: 8px; }
+      #lock-label { font-size: 10px; min-width: 78px; }
+      .hud-btn { font-size: 11px; padding: 4px 8px; }
+
+      #pid-console {
+        padding: 5px 10px 6px;
+        gap: 4px;
+      }
+      #track-hint { font-size: 11px; }
+      .knob-card { padding: 4px 8px 5px; gap: 3px; }
+      .knob-title { font-size: 12px; }
+      .knob-desc { display: none; }
+      .knob-val { font-size: 13px; }
+      .nudge-btn { width: 26px; height: 26px; }
+      .modal-card { padding: 14px 18px; }
+      .modal-title { font-size: 24px; }
+      .modal-sub { font-size: 12px; margin-bottom: 10px; }
+      .pid-legend { margin-bottom: 10px; }
+      .legend-item { padding: 5px 7px; font-size: 10px; }
+      .primary-cta { padding: 9px 20px; font-size: 15px; }
+    }
+
+    @media (max-width: 760px) and (min-height: 481px) {
+      #sliders-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .knob-desc { display: none; }
+    }
+  </style>
+</head>
+<body class="on-title">
+  <div id="game-container"></div>
+
+  <div id="hud-root">
+    <header id="top-bar">
+      <div id="track-pills"></div>
+      <div id="top-right">
+        <div id="lock-meter" title="Hold robot settled inside tolerance band to calibrate track">
+          <div id="lock-track"><div id="lock-fill"></div></div>
+          <span id="lock-label">LOCK 0.0/3.4s</span>
+        </div>
+        <button id="btn-mute" class="hud-btn" type="button">AUDIO ON</button>
+      </div>
+    </header>
+
+    <section id="pid-console">
+      <div id="console-subbar">
+        <div id="track-hint">Tune P, I, and D to settle the robot onto the centerline.</div>
+        <div id="console-actions">
+          <button id="btn-fine" type="button" title="Toggle 0.1x precision slider calibration (F)">FINE 0.1×</button>
+          <button id="btn-reset" class="hud-btn" type="button" title="Reset robot &amp; track (R)">RESET</button>
+          <button id="btn-next" class="hud-btn" type="button">NEXT →</button>
+        </div>
+      </div>
+
+      <div id="sliders-row">
+        <div class="knob-card" data-gain="p">
+          <div class="knob-head">
+            <div><span class="knob-title">P</span><span class="knob-desc">Push to center</span></div>
+            <span id="val-p" class="knob-val">8.2</span>
+          </div>
+          <div class="slider-controls">
+            <button id="dec-p" class="nudge-btn" type="button" aria-label="Decrease P">−</button>
+            <input id="slider-p" class="pid-slider" type="range" min="0" max="12" step="0.1" value="8.2">
+            <button id="inc-p" class="nudge-btn" type="button" aria-label="Increase P">+</button>
+          </div>
+        </div>
+
+        <div class="knob-card" data-gain="i">
+          <div class="knob-head">
+            <div><span class="knob-title">I</span><span class="knob-desc">Fix steady drift</span></div>
+            <span id="val-i" class="knob-val">0.0</span>
+          </div>
+          <div class="slider-controls">
+            <button id="dec-i" class="nudge-btn" type="button" aria-label="Decrease I">−</button>
+            <input id="slider-i" class="pid-slider" type="range" min="0" max="8" step="0.1" value="0.0">
+            <button id="inc-i" class="nudge-btn" type="button" aria-label="Increase I">+</button>
+          </div>
+        </div>
+
+        <div class="knob-card" data-gain="d">
+          <div class="knob-head">
+            <div><span class="knob-title">D</span><span class="knob-desc">Brake overshoot</span></div>
+            <span id="val-d" class="knob-val">0.2</span>
+          </div>
+          <div class="slider-controls">
+            <button id="dec-d" class="nudge-btn" type="button" aria-label="Decrease D">−</button>
+            <input id="slider-d" class="pid-slider" type="range" min="0" max="6" step="0.1" value="0.2">
+            <button id="inc-d" class="nudge-btn" type="button" aria-label="Increase D">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Title Overlay over live animated robotics test track -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-badge">CONTROL SYSTEMS LAB · PID BENCH</div>
+      <h1 class="modal-title">PID TUNING BENCH</h1>
+      <p class="modal-sub">
+        Tune the live feedback controller of a line-following delivery robot until the oscilloscope waveform settles onto the centerline with zero oscillation.
+      </p>
+      <div class="pid-legend">
+        <div class="legend-item">
+          <b style="color:#22d3ee">P · Proportional</b>
+          Pushes toward centerline. Too high = wild oscillation.
+        </div>
+        <div class="legend-item">
+          <b style="color:#f59e0b">I · Integral</b>
+          Eliminates steady crosswind &amp; floor drift.
+        </div>
+        <div class="legend-item">
+          <b style="color:#a78bfa">D · Derivative</b>
+          Brakes smoothly to stop overshoot &amp; ice slips.
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">START CALIBRATION</button>
+    </div>
+  </div>
+
+  <!-- Track Calibrated Modal -->
+  <div id="cleared-overlay" class="modal-overlay hidden">
+    <div id="cleared-card" class="modal-card">
+      <div id="cleared-grade" class="modal-badge">GRADE S</div>
+      <h2 id="cleared-title" class="modal-title" style="font-size:28px">STEP RESPONSE CALIBRATED</h2>
+      <p class="modal-sub">Robot locked smoothly onto the centerline within target tolerance.</p>
+      <div id="cleared-stats"></div>
+      <div class="modal-btn-row">
+        <button id="btn-next-modal" class="primary-cta" type="button">NEXT TRACK →</button>
+        <button id="btn-keep-tuning" class="hud-btn" type="button" style="padding:12px 16px;font-size:14px">KEEP TUNING</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
