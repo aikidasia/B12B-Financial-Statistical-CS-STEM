@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Neon Sort Arena</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060c18;
+      color: #e6f4ff;
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+               max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    button {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid rgba(0, 229, 255, 0.45);
+      background: rgba(9, 22, 42, 0.9);
+      color: #e2f4ff;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      pointer-events: auto;
+      min-height: 36px;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      background: rgba(0, 229, 255, 0.22);
+      border-color: #00e5ff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+    }
+
+    button.mastered::after {
+      content: ' ★';
+      color: #ffd166;
+    }
+
+    button.btn-cyan {
+      background: linear-gradient(135deg, #00c8ff, #0284c7);
+      border-color: #7dd3fc;
+      color: #03111f;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+    }
+
+    button.btn-magenta {
+      background: linear-gradient(135deg, #ec4899, #9333ea);
+      border-color: #f472b6;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(236, 72, 153, 0.4);
+    }
+
+    button.btn-turbo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+      border-color: #38e8ff;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 232, 255, 0.45);
+    }
+
+    button.btn-turbo img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
+    /* ---- TITLE OVERLAY ---- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(6, 15, 30, 0.62) 0%, rgba(4, 9, 20, 0.86) 100%);
+      padding: 16px;
+    }
+
+    .title-panel {
+      width: min(760px, 96vw);
+      background: rgba(8, 19, 36, 0.92);
+      border: 2px solid rgba(0, 229, 255, 0.6);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 0 40px rgba(0, 200, 255, 0.22), inset 0 0 28px rgba(0, 140, 255, 0.08);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: #38e8ff;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-panel h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 46px);
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.6);
+    }
+
+    .title-sub {
+      margin: 8px auto 18px;
+      max-width: 580px;
+      font-size: 14px;
+      color: #a5c6e0;
+      line-height: 1.4;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .mode-card {
+      background: rgba(11, 26, 48, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mode-card h2 {
+      margin: 0;
+      font-size: 17px;
+      color: #ffffff;
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #9ec0db;
+      line-height: 1.35;
+    }
+
+    .mode-card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title-footer {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      padding-top: 8px;
+      border-top: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    /* ---- TOP HUD ---- */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(7, 16, 30, 0.88);
+      border: 1.5px solid rgba(0, 229, 255, 0.4);
+      border-radius: 10px;
+      padding: 6px 12px;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #38e8ff;
+      letter-spacing: 0.05em;
+    }
+
+    .hud-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+
+    .hud-stat span.lbl {
+      color: #7ca2c0;
+      font-size: 11px;
+    }
+
+    .hud-stat strong {
+      color: #ffffff;
+      font-size: 15px;
+    }
+
+    .hud-stat strong.overtime {
+      color: #38e8ff;
+      text-shadow: 0 0 10px #00e5ff;
+    }
+
+    .rush-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rush-bar {
+      width: 110px;
+      height: 10px;
+      background: rgba(15, 35, 62, 0.95);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #hud-rush-fill {
+      height: 100%;
+      width: 12%;
+      background: linear-gradient(90deg, #0284c7, #00e5ff, #a5f3fc);
+      transition: width 0.12s linear;
+    }
+
+    #hud-rush-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    #hud-rush-badge.overtime {
+      color: #00e5ff;
+      text-shadow: 0 0 10px #00e5ff;
+    }
+
+    /* ---- BOTTOM DOCKS ---- */
+    .dock {
+      background: rgba(7, 16, 30, 0.92);
+      border: 1.5px solid rgba(0, 229, 255, 0.42);
+      border-radius: 12px;
+      padding: 10px 14px;
+      pointer-events: auto;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .manual-prompt-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(12, 28, 52, 0.88);
+      border: 1px solid rgba(0, 229, 255, 0.32);
+      border-radius: 9px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+    }
+
+    .manual-prompt-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #manual-prompt-head {
+      font-size: 16px;
+      font-weight: 700;
+      color: #38e8ff;
+    }
+
+    #manual-prompt-hint {
+      font-size: 12px;
+      color: #a9c7df;
+    }
+
+    .mini-progress {
+      width: 100%;
+      height: 5px;
+      background: rgba(15, 34, 60, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #manual-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00e5ff, #22c55e);
+      transition: width 0.2s ease;
+    }
+
+    /* ---- LIVE TELEMETRY BAR GRAPHS ---- */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .graph-card {
+      background: rgba(10, 22, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    .graph-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #7dd3fc;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 56px;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      margin: 2px 0;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: rgba(16, 36, 64, 0.95);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.08s linear;
+    }
+
+    .bar-val {
+      text-align: right;
+      color: #e6f4ff;
+    }
+
+    /* ---- RESULT MODAL ---- */
+    #result-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 10, 22, 0.78);
+      padding: 16px;
+    }
+
+    .result-card {
+      width: min(560px, 95vw);
+      background: rgba(8, 19, 36, 0.96);
+      border: 2px solid #00e5ff;
+      border-radius: 16px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.35);
+    }
+
+    .res-grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid #38e8ff;
+      background: rgba(0, 229, 255, 0.16);
+      font-family: 'Space Mono', monospace;
+      font-size: 28px;
+      color: #ffffff;
+      text-shadow: 0 0 14px #00e5ff;
+      margin-bottom: 8px;
+    }
+
+    #res-headline {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    #res-insight {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: #7dd3fc;
+      line-height: 1.38;
+    }
+
+    .res-stats-box {
+      background: rgba(12, 27, 50, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+
+    .res-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .res-score-row {
+      padding-top: 6px;
+      border-top: 1px solid rgba(56, 189, 248, 0.25);
+      color: #38e8ff;
+    }
+
+    .res-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact phone landscape adjustments (844x390) */
+    @media (max-height: 460px), (max-width: 780px) {
+      .title-panel { padding: 14px 16px; }
+      .title-sub { margin: 4px auto 10px; font-size: 12px; }
+      .mode-card { padding: 10px 12px; gap: 6px; }
+      .mode-card p { font-size: 12px; }
+      #top-hud { padding: 4px 8px; }
+      .dock { padding: 6px 10px; gap: 5px; }
+      button { padding: 5px 9px; font-size: 12px; min-height: 32px; }
+      .rush-bar { width: 72px; }
+      .hud-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-panel">
+      <div class="title-kicker">CONVEYOR SORTER GATE • ALGORITHMS BENCHMARK LAB</div>
+      <h1>NEON SORT ARENA</h1>
+      <p class="title-sub">
+        Master Bubble, Insertion, Merge &amp; Quick Sort manually on small crate lines, then race them head-to-head on 16 vs. 128 crates with live comparison &amp; swap telemetry.
+      </p>
+      <div class="mode-grid">
+        <div class="mode-card">
+          <div>
+            <h2>1. Manual Rule Mastery</h2>
+            <p>Execute swaps, insertions, midpoint gate splits, and pivot partitions. Trigger Turbo Boosters and Overtime Rush bonuses!</p>
+          </div>
+          <div class="mode-card-actions">
+            <button id="btn-start-manual" class="btn-cyan">START MANUAL LAB</button>
+          </div>
+        </div>
+        <div class="mode-card">
+          <div>
+            <h2>2. Benchmark Race (16 vs 128)</h2>
+            <p>Race algorithms on parallel warehouse conveyors and watch O(n log n) crush O(n²) as crate counts scale up.</p>
+          </div>
+          <div class="mode-card-actions">
+            <button id="btn-start-race" class="btn-cyan">RACE N=16</button>
+            <button id="btn-start-race-128" class="btn-magenta">ALL 4 • N=128</button>
+          </div>
+        </div>
+      </div>
+      <div class="title-footer">
+        <span>BEST SCORE: <strong id="title-best-score">0</strong></span>
+        <span>ALGORITHMS MASTERED: <strong id="title-mastery-count">0 / 4</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD LAYER -->
+  <div class="ui-layer">
+    <!-- TOP TELEMETRY BAR -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-group">
+        <button id="btn-home">MENU</button>
+        <span id="hud-mode-badge" class="hud-badge">BENCHMARK RACE</span>
+      </div>
+      <div class="hud-group">
+        <div class="hud-stat"><span class="lbl">SCORE</span><strong id="hud-score">0</strong></div>
+        <div class="hud-stat"><span class="lbl">MULT</span><strong id="hud-mult">1.0×</strong></div>
+        <div class="rush-wrap">
+          <div class="rush-bar"><div id="hud-rush-fill"></div></div>
+          <span id="hud-rush-badge">RUSH 0%</span>
+        </div>
+        <div class="hud-stat"><span class="lbl">TIME</span><strong id="hud-timer">0.0s</strong></div>
+        <button id="btn-mute">AUDIO ON</button>
+      </div>
+    </header>
+
+    <!-- MANUAL RULE MASTERY DOCK -->
+    <section id="manual-dock" class="dock hidden">
+      <div class="dock-row">
+        <div class="pill-group">
+          <button data-manual-algo="bubble" class="active">Bubble</button>
+          <button data-manual-algo="insertion">Insertion</button>
+          <button data-manual-algo="merge">Merge</button>
+          <button data-manual-algo="quick">Quick</button>
+        </div>
+        <div class="pill-group">
+          <button data-manual-n="8" class="active">N=8</button>
+          <button data-manual-n="12">N=12</button>
+          <button data-manual-n="16">N=16</button>
+          <button id="manual-btn-reset">RESET</button>
+          <button id="manual-btn-to-race" class="btn-magenta">RACE 16 vs 128</button>
+        </div>
+      </div>
+
+      <div class="manual-prompt-box">
+        <div class="manual-prompt-text">
+          <div id="manual-prompt-head">COMPARE CRATES</div>
+          <div id="manual-prompt-hint">Tap highlighted crates or use action buttons</div>
+        </div>
+        <div class="pill-group">
+          <button id="manual-btn-primary" class="btn-cyan">SWAP [S]</button>
+          <button id="manual-btn-secondary">KEEP [K]</button>
+          <button id="manual-btn-turbo" class="btn-turbo">
+            <img src="assets/sprites/turbo_booster.png" alt="Turbo">
+            <span>TURBO</span>
+            <strong id="manual-turbo-count">×3</strong>
+          </button>
+        </div>
+      </div>
+
+      <div class="dock-row" style="font-family:'Space Mono',monospace;font-size:12px;color:#8cc8eb;">
+        <span>COMPARISONS: <strong id="manual-cmp-count" style="color:#fff">0</strong></span>
+        <span>SWAPS: <strong id="manual-swp-count" style="color:#fff">0</strong></span>
+        <div class="mini-progress" style="flex:1;min-width:120px;"><div id="manual-progress-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- BENCHMARK RACE DOCK -->
+    <section id="race-dock" class="dock hidden">
+      <div class="dock-row">
+        <div class="pill-group">
+          <button data-race-algo="bubble" class="active">Bubble</button>
+          <button data-race-algo="insertion">Insertion</button>
+          <button data-race-algo="merge" class="active">Merge</button>
+          <button data-race-algo="quick">Quick</button>
+          <button id="race-preset-bm">Bubble vs Merge</button>
+          <button id="race-preset-all">All 4</button>
+        </div>
+        <div class="pill-group">
+          <button data-race-n="16" class="active">N=16</button>
+          <button data-race-n="128">N=128</button>
+          <button data-race-pattern="random" class="active">Random</button>
+          <button data-race-pattern="reversed">Reversed</button>
+          <button data-race-pattern="nearly">Nearly</button>
+        </div>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="graph-card">
+          <div class="graph-title">LIVE COMPARISONS</div>
+          <div id="race-cmp-graph"></div>
+        </div>
+        <div class="graph-card">
+          <div class="graph-title">LIVE SWAPS / WRITES</div>
+          <div id="race-swp-graph"></div>
+        </div>
+      </div>
+
+      <div class="dock-row">
+        <div class="pill-group">
+          <button id="race-btn-play" class="btn-cyan">PAUSE</button>
+          <button id="race-btn-step">STEP</button>
+          <button id="race-btn-speed">SPEED <span id="race-speed-label">2×</span></button>
+          <button id="race-btn-turbo" class="btn-turbo">
+            <img src="assets/sprites/turbo_booster.png" alt="Turbo">
+            <span>OVERDRIVE [T]</span>
+          </button>
+          <button id="race-btn-reset">RESET</button>
+        </div>
+        <button id="race-btn-to-manual">MANUAL LAB</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- COMPLETION / RESULTS MODAL -->
+  <div id="result-modal" class="hidden">
+    <div class="result-card">
+      <div id="res-grade" class="res-grade-badge">S</div>
+      <h2 id="res-headline">BENCHMARK COMPLETE</h2>
+      <p id="res-insight"></p>
+      <div id="res-stats" class="res-stats-box"></div>
+      <div class="res-actions">
+        <button id="res-primary-cta" class="btn-cyan">SCALE UP TO N=128 →</button>
+        <button id="res-replay-btn">PLAY AGAIN</button>
+        <button id="res-menu-btn">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

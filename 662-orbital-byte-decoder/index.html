@@ -1,0 +1,1626 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Orbital Byte Decoder</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060d14;
+      --panel-bg: rgba(8, 18, 28, 0.86);
+      --panel-border: rgba(0, 229, 255, 0.28);
+      --phosphor: #22ff88;
+      --cyan: #00e5ff;
+      --amber: #ffb830;
+      --danger: #ff4d6d;
+      --text-main: #e6f7ff;
+      --text-dim: #7fa6bc;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    /* Main App Shell */
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #app-shell.hidden-hud {
+      display: none;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 229, 255, 0.06);
+      pointer-events: auto;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hud-emblem {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
+    }
+
+    .hud-title-block {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .hud-mission-code {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .hud-mission-title {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+    }
+
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .metric-val {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--phosphor);
+      text-shadow: 0 0 8px rgba(34, 255, 136, 0.4);
+    }
+
+    .metric-val.amber {
+      color: var(--amber);
+      text-shadow: 0 0 8px rgba(255, 184, 48, 0.4);
+    }
+
+    /* Station Power Meter */
+    .power-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 148px;
+    }
+
+    .power-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .power-pct {
+      color: var(--phosphor);
+      font-weight: 700;
+    }
+
+    .power-pct.low {
+      color: var(--danger);
+      animation: pulseWarn 0.7s infinite alternate;
+    }
+
+    .power-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .power-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #16c96c, #22ff88, #00e5ff);
+      box-shadow: 0 0 10px rgba(34, 255, 136, 0.6);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .power-fill.warn {
+      background: linear-gradient(90deg, #ff7b00, #ffb830);
+      box-shadow: 0 0 10px rgba(255, 184, 48, 0.6);
+    }
+
+    .power-fill.low {
+      background: linear-gradient(90deg, #d91e41, #ff4d6d);
+      box-shadow: 0 0 12px rgba(255, 77, 109, 0.75);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.42);
+      border-radius: 7px;
+      padding: 7px 12px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.active {
+      background: rgba(34, 255, 136, 0.2);
+      border-color: var(--phosphor);
+      color: var(--phosphor);
+    }
+
+    /* Main Workspace Grid */
+    .console-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.95fr);
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .console-left {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .console-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(0, 229, 255, 0.05);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.16);
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .mode-badge {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 255, 136, 0.15);
+      border: 1px solid rgba(34, 255, 136, 0.5);
+      color: var(--phosphor);
+      white-space: nowrap;
+    }
+
+    .mode-badge.hex {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: rgba(0, 229, 255, 0.55);
+      color: var(--cyan);
+    }
+
+    .mode-badge.rgb {
+      background: rgba(255, 184, 48, 0.16);
+      border-color: rgba(255, 184, 48, 0.6);
+      color: var(--amber);
+    }
+
+    /* Active Transmission Target Card */
+    .target-card {
+      flex-shrink: 0;
+    }
+
+    .target-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .target-prompt-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .target-sub {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .target-value {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 32px);
+      color: var(--phosphor);
+      text-shadow: 0 0 14px rgba(34, 255, 136, 0.45);
+      line-height: 1.1;
+    }
+
+    .target-hint {
+      font-size: 12px;
+      color: #a9d6ea;
+      margin-top: 2px;
+    }
+
+    .step-progress {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-pip {
+      width: 24px;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+    }
+
+    .step-pip.done {
+      background: var(--phosphor);
+      border-color: var(--phosphor);
+      box-shadow: 0 0 8px rgba(34, 255, 136, 0.6);
+    }
+
+    .step-pip.current {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+    }
+
+    /* Number Line Slider / Byte Scale */
+    .numberline-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .numberline-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .numberline-track {
+      position: relative;
+      height: 12px;
+      background: rgba(4, 10, 16, 0.9);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .numberline-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.45), rgba(34, 255, 136, 0.85));
+      transition: width 0.14s ease-out;
+    }
+
+    .numberline-target-pin {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 4px;
+      margin-left: -2px;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+      transition: left 0.2s ease;
+    }
+
+    /* Feedback Banner */
+    .feedback-bar {
+      margin-top: 8px;
+      min-height: 24px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      color: #b7e4f7;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+    }
+
+    .feedback-bar.ok {
+      background: rgba(34, 255, 136, 0.16);
+      border-color: rgba(34, 255, 136, 0.55);
+      color: var(--phosphor);
+    }
+
+    .feedback-bar.err {
+      background: rgba(255, 77, 109, 0.18);
+      border-color: rgba(255, 77, 109, 0.65);
+      color: #ff9eb0;
+    }
+
+    /* 8-Bit Switchbay Panel */
+    .switchbay-panel {
+      flex: 1;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nibbles-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .nibble-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 9px;
+      background: rgba(4, 11, 18, 0.72);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+    }
+
+    .nibble-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .nibble-hex-pill {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      border-radius: 5px;
+      padding: 1px 8px;
+      text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
+    }
+
+    .switch-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      flex: 1;
+    }
+
+    .bit-switch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      min-height: 92px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #102030 0%, #09131e 100%);
+      border: 1.5px solid rgba(127, 166, 188, 0.35);
+      color: var(--text-main);
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.12s, box-shadow 0.12s, transform 0.08s, background 0.12s;
+      font-family: var(--font-mono);
+    }
+
+    .bit-switch:hover {
+      border-color: rgba(0, 229, 255, 0.65);
+    }
+
+    .bit-switch:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .bit-switch.selected-gp {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .bit-switch.on {
+      background: linear-gradient(180deg, rgba(16, 62, 46, 0.95) 0%, rgba(7, 30, 24, 0.95) 100%);
+      border-color: var(--phosphor);
+      box-shadow: 0 0 16px rgba(34, 255, 136, 0.35), inset 0 0 12px rgba(34, 255, 136, 0.22);
+    }
+
+    .bit-weight {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #a9c7d8;
+      line-height: 1;
+    }
+
+    .bit-switch.on .bit-weight {
+      color: var(--phosphor);
+      text-shadow: 0 0 8px rgba(34, 255, 136, 0.65);
+    }
+
+    .bit-led {
+      width: 24px;
+      height: 6px;
+      border-radius: 3px;
+      background: #1b2c3b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .bit-switch.on .bit-led {
+      background: var(--phosphor);
+      box-shadow: 0 0 10px var(--phosphor), 0 0 18px rgba(34, 255, 136, 0.7);
+    }
+
+    .bit-digit {
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1;
+      color: #557489;
+    }
+
+    .bit-switch.on .bit-digit {
+      color: #ffffff;
+      text-shadow: 0 0 10px var(--phosphor);
+    }
+
+    .bit-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .bit-key {
+      font-size: 9px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #8bb4ca;
+    }
+
+    /* Live Readout & Submit Strip */
+    .readout-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(4, 11, 18, 0.85);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .readout-values {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ro-chip {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .ro-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .ro-val {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--text-main);
+    }
+
+    .ro-val.dec { color: var(--phosphor); }
+    .ro-val.hex { color: var(--cyan); }
+    .ro-val.asc { color: var(--amber); }
+
+    .ro-sum-formula {
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: 190px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .action-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-clear {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 8px;
+      background: rgba(127, 166, 188, 0.14);
+      border: 1px solid rgba(127, 166, 188, 0.45);
+      color: #cfe6f4;
+      cursor: pointer;
+    }
+
+    .btn-clear:hover {
+      background: rgba(127, 166, 188, 0.26);
+    }
+
+    .btn-transmit {
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.09em;
+      padding: 10px 22px;
+      min-height: 44px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #1de87e 0%, #0ea858 100%);
+      border: 1px solid #6bffb0;
+      color: #03190d;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(34, 255, 136, 0.45);
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .btn-transmit:hover {
+      box-shadow: 0 0 24px rgba(34, 255, 136, 0.72);
+    }
+
+    .btn-transmit:active {
+      transform: scale(0.97);
+    }
+
+    /* Right Panel: Terminal Log & RGB Pixel Badge */
+    .log-panel {
+      flex: 1.15;
+      min-height: 0;
+    }
+
+    .ascii-stream-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      background: rgba(34, 255, 136, 0.08);
+      border: 1px solid rgba(34, 255, 136, 0.3);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .ascii-stream-bar.hidden {
+      display: none;
+    }
+
+    .ascii-chars {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.22em;
+      color: var(--phosphor);
+      text-shadow: 0 0 8px rgba(34, 255, 136, 0.55);
+    }
+
+    .terminal-log {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+      font-size: 11px;
+    }
+
+    .log-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(4, 12, 20, 0.7);
+      border-left: 3px solid var(--phosphor);
+      animation: cascadeIn 0.22s ease-out;
+    }
+
+    .log-row.info {
+      border-left-color: var(--cyan);
+    }
+
+    .log-row.warn {
+      border-left-color: var(--danger);
+      color: #ff9eb0;
+    }
+
+    .log-tag {
+      color: var(--cyan);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .log-bin {
+      color: var(--text-dim);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .log-decoded {
+      color: var(--phosphor);
+      font-weight: 700;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .log-row.warn .log-decoded {
+      color: #ff8099;
+    }
+
+    /* RGB Pixel-Art Badge Panel */
+    .badge-panel {
+      flex: 0.95;
+      min-height: 0;
+    }
+
+    .badge-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pixel-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      width: 118px;
+      height: 118px;
+      padding: 7px;
+      border-radius: 8px;
+      background: #040a11;
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      flex-shrink: 0;
+    }
+
+    .px-cell {
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .px-cell.lit {
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .rgb-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rgb-swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rgb-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #0a1824;
+      flex-shrink: 0;
+    }
+
+    .rgb-hex-label {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--text-main);
+    }
+
+    .rgb-channel-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .rgb-ch-lbl {
+      width: 14px;
+      font-weight: 700;
+    }
+
+    .rgb-ch-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .rgb-ch-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.16s ease;
+    }
+
+    .rgb-ch-val {
+      width: 28px;
+      text-align: right;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    /* Fullscreen Overlays (Title, Game Over, Reference Modal) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 10, 16, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      background: rgba(7, 17, 27, 0.95);
+      border: 1.5px solid rgba(0, 229, 255, 0.45);
+      border-radius: 14px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.75), 0 0 32px rgba(0, 229, 255, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-emblem {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.55));
+    }
+
+    .title-heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(26px, 4.5vw, 40px);
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.45);
+      line-height: 1.08;
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: 14px;
+      color: #b4d8ea;
+      line-height: 1.45;
+      max-width: 440px;
+    }
+
+    .title-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .title-pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 255, 136, 0.1);
+      border: 1px solid rgba(34, 255, 136, 0.35);
+      color: var(--phosphor);
+    }
+
+    .cta-btn {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      padding: 13px 32px;
+      min-height: 48px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #22ff88 0%, #10b861 100%);
+      border: 1.5px solid #8cffc2;
+      color: #031b0e;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 255, 136, 0.5);
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .cta-btn:hover {
+      box-shadow: 0 0 32px rgba(34, 255, 136, 0.8);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .control-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .stat-box {
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-box-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .stat-box-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--phosphor);
+    }
+
+    /* Reference Cheat Sheet Modal */
+    .ref-card {
+      width: min(760px, 95vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: left;
+      align-items: stretch;
+      padding: 20px 22px;
+    }
+
+    .ref-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .ref-section {
+      background: rgba(4, 11, 18, 0.8);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .ref-section h3 {
+      margin: 0 0 8px 0;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+    }
+
+    .hex-table {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .hex-cell {
+      padding: 4px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      justify-content: space-between;
+      color: #cde8f7;
+    }
+
+    .hex-cell b {
+      color: var(--phosphor);
+    }
+
+    .ascii-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      font-size: 11px;
+      color: #cde8f7;
+    }
+
+    .ascii-item {
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ascii-item b {
+      color: var(--amber);
+    }
+
+    /* Mission Complete Toast */
+    .mission-toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 15;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: rgba(6, 26, 20, 0.94);
+      border: 1.5px solid var(--phosphor);
+      color: var(--phosphor);
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 24px rgba(34, 255, 136, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .mission-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes cascadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 1; }
+      to { opacity: 0.45; }
+    }
+
+    /* Compact / Editor-pane (~820px) & Phone Landscape (844x390) */
+    @media (max-width: 920px) {
+      #app-shell {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .top-hud {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .hud-mission-title {
+        display: none;
+      }
+      .power-box {
+        min-width: 112px;
+      }
+      .console-grid {
+        grid-template-columns: minmax(0, 1.55fr) minmax(210px, 0.85fr);
+        gap: 8px;
+      }
+      .panel {
+        padding: 8px 10px;
+      }
+      .bit-switch {
+        min-height: 76px;
+        padding: 6px 2px;
+      }
+      .bit-digit {
+        font-size: 20px;
+      }
+      .pixel-grid {
+        width: 92px;
+        height: 92px;
+      }
+    }
+
+    /* Short Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #app-shell {
+        padding: 5px 10px 5px max(54px, env(safe-area-inset-left));
+        gap: 5px;
+      }
+      .top-hud {
+        padding: 3px 10px;
+      }
+      .hud-emblem {
+        width: 24px;
+        height: 24px;
+      }
+      .hud-mission-code {
+        font-size: 13px;
+      }
+      .metric-val {
+        font-size: 14px;
+      }
+      .hud-btn {
+        min-height: 30px;
+        padding: 4px 9px;
+        font-size: 11px;
+      }
+      .console-left, .console-right {
+        gap: 5px;
+      }
+      .panel {
+        padding: 6px 8px;
+      }
+      .panel-hdr {
+        margin-bottom: 3px;
+        padding-bottom: 2px;
+      }
+      .panel-title {
+        font-size: 11px;
+      }
+      .switchbay-panel .panel-hdr {
+        display: none;
+      }
+      .target-value {
+        font-size: 18px;
+      }
+      .target-sub {
+        font-size: 10px;
+      }
+      .target-hint, .numberline-labels, .ro-sum-formula {
+        display: none;
+      }
+      .numberline-wrap {
+        margin-top: 3px;
+      }
+      .numberline-track {
+        height: 8px;
+      }
+      .feedback-bar {
+        margin-top: 3px;
+        min-height: 18px;
+        font-size: 10px;
+        padding: 2px 7px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .switchbay-panel {
+        gap: 5px;
+        justify-content: space-between;
+      }
+      .nibbles-container {
+        gap: 6px;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .nibble-group {
+        padding: 4px 5px;
+        gap: 4px;
+        min-height: 0;
+      }
+      .nibble-hdr {
+        font-size: 9px;
+        white-space: nowrap;
+        gap: 4px;
+      }
+      .nibble-hex-pill {
+        font-size: 11px;
+        padding: 0 5px;
+        white-space: nowrap;
+      }
+      .switch-row {
+        gap: 4px;
+        min-height: 0;
+      }
+      .bit-switch {
+        min-height: 46px;
+        height: 100%;
+        padding: 3px 2px;
+      }
+      .bit-weight {
+        font-size: 11px;
+      }
+      .bit-led {
+        width: 16px;
+        height: 4px;
+      }
+      .bit-digit {
+        font-size: 16px;
+      }
+      .bit-sub {
+        display: none;
+      }
+      .readout-bar {
+        padding: 4px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .readout-values {
+        gap: 10px;
+        flex-wrap: nowrap;
+      }
+      .ro-lbl {
+        font-size: 9px;
+      }
+      .ro-val {
+        font-size: 14px;
+      }
+      .btn-clear, .btn-transmit {
+        min-height: 36px;
+        padding: 5px 11px;
+        font-size: 12px;
+      }
+      .pixel-grid {
+        width: 72px;
+        height: 72px;
+        padding: 4px;
+        gap: 3px;
+      }
+      .rgb-hex-label {
+        font-size: 13px;
+      }
+      .title-emblem {
+        width: 58px;
+        height: 58px;
+      }
+      .modal-card {
+        padding: 14px 18px;
+        gap: 8px;
+      }
+      .title-sub {
+        font-size: 12px;
+      }
+    }
+
+    /* Portrait fallback */
+    @media (max-width: 660px) and (orientation: portrait) {
+      .console-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .console-right {
+        flex-direction: row;
+      }
+      .nibbles-container {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .ref-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Mission Complete Toast -->
+  <div id="mission-toast" class="mission-toast" role="status" aria-live="polite"></div>
+
+  <!-- Active Console HUD -->
+  <div id="app-shell" class="hidden-hud">
+    <header class="top-hud">
+      <div class="hud-brand">
+        <img src="assets/sprites/station_emblem.png" alt="Station Emblem" class="hud-emblem">
+        <div class="hud-title-block">
+          <div id="hud-mission-code" class="hud-mission-code">TX-01 // SENSOR</div>
+          <div id="hud-mission-title" class="hud-mission-title">Orbital Sensor Calibration</div>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-pill">
+          <span class="metric-label">SCORE</span>
+          <span id="hud-score" class="metric-val">0</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">STREAK</span>
+          <span id="hud-streak" class="metric-val amber">0x</span>
+        </div>
+        <div class="power-box">
+          <div class="power-header">
+            <span>STATION POWER</span>
+            <span id="hud-power-pct" class="power-pct">100%</span>
+          </div>
+          <div class="power-track">
+            <div id="hud-power-fill" class="power-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-ref" class="hud-btn" type="button" title="Toggle Binary/Hex/ASCII Reference (R)">REF</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio Mute (M)">SFX ON</button>
+      </div>
+    </header>
+
+    <main class="console-grid">
+      <!-- Left Primary Console: Incoming Target + 8-Bit Switchbay -->
+      <section class="console-left">
+        <div class="panel target-card">
+          <div class="panel-hdr">
+            <span class="panel-title">INCOMING TELEMETRY STREAM</span>
+            <span id="mode-badge" class="mode-badge">SENSOR MODE</span>
+          </div>
+          <div class="target-main-row">
+            <div class="target-prompt-group">
+              <div id="target-sub" class="target-sub">OXYGEN RESERVE</div>
+              <div id="target-value" class="target-value">13 kPa</div>
+              <div id="target-hint" class="target-hint">Sum bit switches to equal 13</div>
+            </div>
+            <div id="step-progress" class="step-progress" aria-label="Mission step progress"></div>
+          </div>
+
+          <div class="numberline-wrap">
+            <div class="numberline-labels">
+              <span>0 (0x00)</span>
+              <span>64</span>
+              <span>128</span>
+              <span>192</span>
+              <span>255 (0xFF)</span>
+            </div>
+            <div class="numberline-track">
+              <div id="numberline-fill" class="numberline-fill"></div>
+              <div id="numberline-target-pin" class="numberline-target-pin"></div>
+            </div>
+          </div>
+
+          <div id="feedback-bar" class="feedback-bar">
+            Flip 8-bit switches to build the target byte, then press TRANSMIT.
+          </div>
+        </div>
+
+        <div class="panel switchbay-panel">
+          <div class="panel-hdr">
+            <span class="panel-title">8-BIT BINARY SWITCHBAY</span>
+            <span id="switchbay-keys-hint" class="target-sub">KEYS 1–8 TOGGLE • ENTER TRANSMIT</span>
+          </div>
+
+          <div class="nibbles-container">
+            <!-- Upper Nibble: 128, 64, 32, 16 -->
+            <div class="nibble-group">
+              <div class="nibble-hdr">
+                <span>UPPER NIBBLE (8-4-2-1)</span>
+                <span id="upper-nibble-hex" class="nibble-hex-pill">0 (0)</span>
+              </div>
+              <div id="upper-switches" class="switch-row"></div>
+            </div>
+
+            <!-- Lower Nibble: 8, 4, 2, 1 -->
+            <div class="nibble-group">
+              <div class="nibble-hdr">
+                <span>LOWER NIBBLE (8-4-2-1)</span>
+                <span id="lower-nibble-hex" class="nibble-hex-pill">0 (0)</span>
+              </div>
+              <div id="lower-switches" class="switch-row"></div>
+            </div>
+          </div>
+
+          <div class="readout-bar">
+            <div class="readout-values">
+              <div class="ro-chip">
+                <span class="ro-lbl">DECIMAL</span>
+                <span id="ro-dec" class="ro-val dec">0</span>
+              </div>
+              <div class="ro-chip">
+                <span class="ro-lbl">HEX</span>
+                <span id="ro-hex" class="ro-val hex">0x00</span>
+              </div>
+              <div class="ro-chip">
+                <span class="ro-lbl">ASCII</span>
+                <span id="ro-asc" class="ro-val asc">CTRL</span>
+              </div>
+              <div id="ro-sum-formula" class="ro-sum-formula">SUM: 0</div>
+            </div>
+
+            <div class="action-btns">
+              <button id="btn-clear" class="btn-clear" type="button">CLEAR</button>
+              <button id="btn-transmit" class="btn-transmit" type="button">TRANSMIT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Side Console: Terminal Log + RGB Pixel-Art Badge -->
+      <aside class="console-right">
+        <div class="panel log-panel">
+          <div class="panel-hdr">
+            <span class="panel-title">DECODED TERMINAL LOG</span>
+            <span id="log-count" class="target-sub">0 BYTES</span>
+          </div>
+          <div id="ascii-stream-bar" class="ascii-stream-bar hidden">
+            <span>MSG:</span>
+            <span id="ascii-chars" class="ascii-chars">___</span>
+          </div>
+          <div id="terminal-log" class="terminal-log"></div>
+        </div>
+
+        <div class="panel badge-panel">
+          <div class="panel-hdr">
+            <span class="panel-title">RGB PIXEL BADGE</span>
+            <span id="badge-name" class="target-sub">STANDBY</span>
+          </div>
+          <div class="badge-body">
+            <div id="pixel-grid" class="pixel-grid" aria-label="5 by 5 RGB pixel badge"></div>
+            <div class="rgb-info">
+              <div class="rgb-swatch-row">
+                <div id="rgb-swatch" class="rgb-swatch"></div>
+                <span id="rgb-hex-label" class="rgb-hex-label">#000000</span>
+              </div>
+              <div class="rgb-channel-bar">
+                <span class="rgb-ch-lbl" style="color:#ff5e78">R</span>
+                <div class="rgb-ch-track"><div id="rgb-bar-r" class="rgb-ch-fill" style="background:#ff5e78"></div></div>
+                <span id="rgb-val-r" class="rgb-ch-val">00</span>
+              </div>
+              <div class="rgb-channel-bar">
+                <span class="rgb-ch-lbl" style="color:#22ff88">G</span>
+                <div class="rgb-ch-track"><div id="rgb-bar-g" class="rgb-ch-fill" style="background:#22ff88"></div></div>
+                <span id="rgb-val-g" class="rgb-ch-val">00</span>
+              </div>
+              <div class="rgb-channel-bar">
+                <span class="rgb-ch-lbl" style="color:#00c8ff">B</span>
+                <div class="rgb-ch-track"><div id="rgb-bar-b" class="rgb-ch-fill" style="background:#00c8ff"></div></div>
+                <span id="rgb-val-b" class="rgb-ch-val">00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <img src="assets/sprites/station_emblem.png" alt="Orbital Byte Decoder Emblem" class="title-emblem">
+      <h1 class="title-heading">ORBITAL BYTE DECODER</h1>
+      <p class="title-sub">
+        Flip 8-bit binary switches to decode deep-space sensor telemetry, hexadecimal nibbles, ASCII messages, and glowing RGB pixel badges.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">8-BIT BINARY</span>
+        <span class="title-pill">HEX NIBBLES 0–F</span>
+        <span class="title-pill">ASCII &amp; RGB BADGES</span>
+      </div>
+      <div id="title-highscore" class="target-sub"></div>
+      <button id="start-btn" class="cta-btn" type="button">INITIALIZE BAY</button>
+      <div id="title-controls-hint" class="control-hint">Click switches or press Keys 1–8 • Enter to Transmit</div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 class="title-heading" style="color:#ff4d6d;text-shadow:0 0 18px rgba(255,77,109,0.5)">POWER DEPLETED</h2>
+      <p class="title-sub">Station reserves reached 0%. Re-initialize the decoder bay to restore deep-space telemetry.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-box-lbl">FINAL SCORE</span>
+          <span id="go-score" class="stat-box-val">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-box-lbl">BYTES DECODED</span>
+          <span id="go-decoded" class="stat-box-val">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-box-lbl">HIGH SCORE</span>
+          <span id="go-highscore" class="stat-box-val" style="color:#ffb830">0</span>
+        </div>
+      </div>
+      <button id="restart-btn" class="cta-btn" type="button">RESTART BAY</button>
+    </div>
+  </div>
+
+  <!-- Quick-Reference Cheat Sheet Modal -->
+  <div id="ref-overlay" class="overlay hidden">
+    <div class="modal-card ref-card">
+      <div class="ref-header">
+        <span class="panel-title" style="font-size:16px">BINARY / HEX / ASCII QUICK REFERENCE</span>
+        <button id="btn-ref-close" class="hud-btn" type="button">CLOSE</button>
+      </div>
+      <div class="ref-grid">
+        <div class="ref-section">
+          <h3>4-BIT NIBBLE → HEXADECIMAL</h3>
+          <div id="ref-hex-table" class="hex-table"></div>
+        </div>
+        <div class="ref-section">
+          <h3>COMMON ASCII CODES</h3>
+          <div class="ascii-list">
+            <div class="ascii-item"><span>'0'–'9'</span><b>48–57 (0x30–39)</b></div>
+            <div class="ascii-item"><span>'A'–'Z'</span><b>65–90 (0x41–5A)</b></div>
+            <div class="ascii-item"><span>'A'</span><b>65 (0x41)</b></div>
+            <div class="ascii-item"><span>'G'</span><b>71 (0x47)</b></div>
+            <div class="ascii-item"><span>'I'</span><b>73 (0x49)</b></div>
+            <div class="ascii-item"><span>'L'</span><b>76 (0x4C)</b></div>
+            <div class="ascii-item"><span>'N'</span><b>78 (0x4E)</b></div>
+            <div class="ascii-item"><span>'O'</span><b>79 (0x4F)</b></div>
+            <div class="ascii-item"><span>'P'</span><b>80 (0x50)</b></div>
+            <div class="ascii-item"><span>'S'</span><b>83 (0x53)</b></div>
+            <div class="ascii-item"><span>SPACE</span><b>32 (0x20)</b></div>
+            <div class="ascii-item"><span>'!'</span><b>33 (0x21)</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="ref-section">
+        <h3>8-BIT BYTE PLACE VALUES</h3>
+        <div style="font-size:12px;color:#cde8f7;line-height:1.5">
+          Upper Nibble = <b>128, 64, 32, 16</b> (weights 8-4-2-1 × 16) &nbsp;|&nbsp;
+          Lower Nibble = <b>8, 4, 2, 1</b> (weights 8-4-2-1 × 1)<br>
+          RGB Hex Colors use 3 bytes: <b>#RRGGBB</b> (Red 0–255, Green 0–255, Blue 0–255).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

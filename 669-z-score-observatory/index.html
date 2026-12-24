@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Z-Score Observatory</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090e23;
+      --panel-bg: rgba(13, 20, 48, 0.84);
+      --panel-border: rgba(129, 140, 248, 0.25);
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --rose: #f87171;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #observatory-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(17, 24, 54, 0.35), rgba(7, 11, 26, 0.72));
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(11, 16, 38, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 36px rgba(56, 189, 248, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(28px, 4.4vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #e0f2fe 0%, #38bdf8 50%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+    }
+
+    .title-chips {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #bae6fd;
+    }
+
+    .title-best {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--amber);
+      margin-bottom: 14px;
+    }
+
+    .btn-start {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 34px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #061024;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-start:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.65);
+    }
+
+    .btn-start:active {
+      transform: scale(0.98);
+    }
+
+    /* ---------- PLAYING HUD SHELL ---------- */
+    #hud-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    .top-hud {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .case-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .case-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phase-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-item {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .step-item.step-active {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .step-item.step-done {
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.38);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+
+    .stat-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .icon-btn {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(30, 41, 82, 0.65);
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    /* ---------- MAIN DESK WORKSPACE ---------- */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .curve-column {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .feedback-banner {
+      pointer-events: auto;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(15, 23, 54, 0.85);
+      border: 1px solid rgba(129, 140, 248, 0.28);
+      color: #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .feedback-banner.fb-success {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: rgba(6, 78, 59, 0.45);
+      color: #a7f3d0;
+    }
+
+    .feedback-banner.fb-outlier {
+      border-color: rgba(251, 191, 36, 0.85);
+      background: rgba(120, 53, 15, 0.55);
+      color: #fde68a;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
+    }
+
+    .feedback-banner.fb-error {
+      border-color: rgba(248, 113, 113, 0.72);
+      background: rgba(127, 29, 29, 0.48);
+      color: #fecaca;
+    }
+
+    /* Transparent window over the interactive canvas bell curve */
+    #curve-stage {
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Bottom interactive action bar */
+    #action-bar {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .formula-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .formula-label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .formula-eq {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .z-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-step {
+      min-width: 44px;
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 82, 0.8);
+      color: #f8fafc;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-step:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .z-input {
+      width: 78px;
+      min-height: 40px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(7, 11, 26, 0.9);
+      color: #ffffff;
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      user-select: text;
+    }
+
+    .btn-primary {
+      min-height: 40px;
+      padding: 8px 18px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #071024;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      background: rgba(30, 41, 82, 0.65);
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+    }
+
+    .shade-prompt-wrap, .rank-prompt-wrap, .complete-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .phase-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(167, 139, 250, 0.22);
+      border: 1px solid rgba(167, 139, 250, 0.5);
+      color: #ddd6fe;
+      white-space: nowrap;
+    }
+
+    .phase-tag.tag-complete {
+      background: rgba(52, 211, 153, 0.2);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .shade-prompt, .rank-preview, .complete-msg {
+      font-size: 13px;
+      color: #f1f5f9;
+      line-height: 1.25;
+    }
+
+    .shade-actions, .rank-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shaded-readout {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    /* ---------- RIGHT DOSSIER PANEL ---------- */
+    .dossier-panel {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .direction-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+
+    .direction-higher {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    .direction-lower {
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.52);
+      color: #fde68a;
+    }
+
+    .case-briefing {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    #contender-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .contender-card {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 56, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+    }
+
+    .contender-card:hover {
+      border-color: var(--accent, var(--cyan));
+    }
+
+    .contender-card.is-selected {
+      border-color: var(--accent, var(--cyan));
+      background: rgba(30, 48, 102, 0.75);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+    }
+
+    .contender-card.is-locked {
+      border-color: rgba(52, 211, 153, 0.36);
+    }
+
+    .contender-card.is-rankable:hover {
+      transform: translateX(-2px);
+      border-color: var(--amber);
+    }
+
+    .contender-card.is-ranked {
+      border-color: var(--amber);
+      background: rgba(120, 53, 15, 0.32);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .card-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .pending-pill, .z-pill, .rank-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .pending-pill {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+    }
+
+    .z-pill {
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+
+    .rank-pill {
+      background: var(--amber);
+      color: #0b1026;
+      font-size: 12px;
+      padding: 2px 8px;
+    }
+
+    .card-stats {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .card-stats strong {
+      color: #ffffff;
+    }
+
+    .card-formula-mini {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .card-result {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #7dd3fc;
+      padding-top: 3px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* ---------- MODALS (REFERENCE & SUMMARY) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(6, 10, 24, 0.78);
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      background: #0e1638;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      font-size: 20px;
+      color: #e0f2fe;
+    }
+
+    .ref-section {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(9, 14, 35, 0.65);
+      border: 1px solid rgba(129, 140, 248, 0.22);
+    }
+
+    .ref-section h3 {
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .ref-section p {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .ref-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 4px 0;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+
+    .sum-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(9, 14, 35, 0.75);
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      text-align: center;
+    }
+
+    .sum-box-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .sum-box-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .sum-rank-badge {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      margin-bottom: 6px;
+    }
+
+    /* ---------- RESPONSIVE: EDITOR PANE & LANDSCAPE PHONE ---------- */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr 252px;
+      }
+      .phase-stepper {
+        display: none;
+      }
+      .case-title {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #hud-shell {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .top-hud {
+        padding: 5px 10px;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr 236px;
+        gap: 6px;
+      }
+      .feedback-banner {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      #action-bar {
+        padding: 6px 10px;
+      }
+      .dossier-panel {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .case-briefing {
+        display: none;
+      }
+      .contender-card {
+        padding: 6px 8px;
+      }
+      .card-name {
+        font-size: 12px;
+      }
+      .card-stats {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+      .btn-step, .z-input, .btn-primary, .btn-secondary {
+        min-height: 36px;
+        font-size: 12px;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-desc {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-chips {
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="observatory-canvas"></canvas>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Global Benchmarking Desk</div>
+      <h1>Z-SCORE OBSERVATORY</h1>
+      <p class="title-desc">
+        Compare apples to oranges across exams, athletics, and eras. Standardize raw scores onto a live Gaussian bell curve, shade Empirical Rule tails, and rank contenders fairly by percentile standing.
+      </p>
+      <div class="title-chips">
+        <span class="chip">z = (x − μ) / σ</span>
+        <span class="chip">68–95–99.7% Rule</span>
+        <span class="chip">Outlier Detection (|z| ≥ 2)</span>
+      </div>
+      <div id="title-best" class="title-best hidden"></div>
+      <button id="btn-start" type="button" class="btn-start">Begin Shift</button>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD SHELL -->
+  <div id="hud-shell" class="hidden">
+    <header class="top-hud">
+      <div class="hud-left">
+        <span id="hud-case-pill" class="case-pill">CASE 1 / 7</span>
+        <span id="hud-case-title" class="case-title">Admissions Exam Desk</span>
+      </div>
+
+      <div class="phase-stepper" aria-label="Case progress">
+        <span id="step-standardize" class="step-item step-active">1. Z-Score</span>
+        <span id="step-shade" class="step-item step-todo">2. Shade Rule</span>
+        <span id="step-rank" class="step-item step-todo">3. Fair Rank</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-group">
+          <div class="stat-cell">
+            <span class="stat-label">SCORE</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">STREAK</span>
+            <span id="hud-streak" class="stat-value">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">ACC</span>
+            <span id="hud-accuracy" class="stat-value">100%</span>
+          </div>
+        </div>
+        <button id="btn-ref" type="button" class="icon-btn" title="Reference Guide (R)" aria-label="Reference Guide">?</button>
+        <button id="btn-mute" type="button" class="icon-btn" title="Mute audio (M)" aria-label="Mute audio">🔊</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <section class="curve-column">
+        <div id="feedback-banner" class="feedback-banner fb-neutral"></div>
+        <div id="curve-stage" aria-label="Interactive Gaussian Bell Curve"></div>
+        <div id="action-bar"></div>
+      </section>
+
+      <aside class="dossier-panel" aria-label="Contender Dossier">
+        <div id="direction-badge" class="direction-badge direction-higher">▲ HIGHER SCORE = BETTER STANDING</div>
+        <p id="case-briefing" class="case-briefing"></p>
+        <div id="contender-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- REFERENCE MODAL -->
+  <div id="reference-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Statistics Reference Guide">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Analyst Reference Desk</h2>
+        <button id="btn-ref-close" type="button" class="icon-btn" aria-label="Close reference">✕</button>
+      </div>
+      <div class="ref-section">
+        <h3>Standardized Z-Score</h3>
+        <div class="ref-formula">z = (x − μ) / σ</div>
+        <p><strong>x</strong> = raw score, <strong>μ</strong> = mean, <strong>σ</strong> = standard deviation. Tells how many standard deviations a score sits above or below average.</p>
+      </div>
+      <div class="ref-section">
+        <h3>Empirical Rule (68–95–99.7%)</h3>
+        <p>
+          <strong>±1σ:</strong> 68% (34% + 34%) · Tails outside ±1σ = 16% each<br>
+          <strong>±2σ:</strong> 95% (13.5% + 34% + 34% + 13.5%) · Tails outside ±2σ = 2.5% each<br>
+          <strong>±3σ:</strong> 99.7% · Extreme tails beyond ±3σ = 0.15% each
+        </p>
+      </div>
+      <div class="ref-section">
+        <h3>Outliers &amp; Direction</h3>
+        <p>Scores with <strong>|z| ≥ 2.0</strong> are notable outliers. For timed races (like 100m sprints), a lower raw time gives a <strong>more negative z</strong>, which represents faster dominance!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- END-OF-SHIFT SUMMARY OVERLAY -->
+  <div id="summary-overlay" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="title-kicker">Observatory Shift Complete</div>
+      <div id="sum-rank" class="sum-rank-badge">CHIEF STATISTICIAN</div>
+      <h2 style="font-size:28px;margin-bottom:4px;color:#e0f2fe;">Benchmarking Report Filed</h2>
+      <div id="sum-best" class="title-best" style="margin-top:6px;margin-bottom:0;"></div>
+      <div class="summary-grid">
+        <div class="sum-box">
+          <div class="sum-box-label">TOTAL SCORE</div>
+          <div id="sum-score" class="sum-box-val">0</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-box-label">ACCURACY</div>
+          <div id="sum-accuracy" class="sum-box-val">100%</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-box-label">OUTLIERS FOUND</div>
+          <div id="sum-outliers" class="sum-box-val">0</div>
+        </div>
+        <div class="sum-box">
+          <div class="sum-box-label">BEST STREAK</div>
+          <div id="sum-streak" class="sum-box-val">0</div>
+        </div>
+      </div>
+      <button id="btn-replay" type="button" class="btn-start">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

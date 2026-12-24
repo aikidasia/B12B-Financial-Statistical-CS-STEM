@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ridgeway Graph Courier</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-navy: #07111c;
+      --panel-bg: rgba(9, 20, 34, 0.88);
+      --panel-border: rgba(34, 211, 238, 0.35);
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --crimson: #f43f5e;
+      --text-main: #e2f1f8;
+      --text-muted: #93b4c8;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-navy);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+    }
+
+    .phase-badge {
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--cyan);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 8px;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
+    }
+
+    .phase-badge.euler {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.22);
+    }
+
+    /* Battery Gauge */
+    .battery-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .battery-bar {
+      width: 96px;
+      height: 12px;
+      background: rgba(15, 28, 46, 0.95);
+      border: 1px solid rgba(148, 180, 200, 0.4);
+      border-radius: 4px;
+      overflow: hidden;
+      padding: 1px;
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+      border-radius: 2px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .battery-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    .battery-fill.critical {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+      animation: pulse-crit 0.7s infinite alternate;
+    }
+
+    @keyframes pulse-crit {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
+    /* Buttons */
+    .hud-btn {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 8px 13px;
+      min-height: 38px;
+      min-width: 44px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 42, 68, 0.94);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.primary {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      border-color: #67e8f9;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+
+    .hud-btn.primary:hover {
+      background: linear-gradient(135deg, #06b6d4, #0ea5e9);
+    }
+
+    .hud-btn.amber {
+      background: linear-gradient(135deg, #b45309, #d97706);
+      border-color: #fcd34d;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+    }
+
+    .hud-btn.amber:hover {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+    }
+
+    .hud-btn.danger {
+      background: linear-gradient(135deg, #be123c, #e11d48);
+      border-color: #fda4af;
+      color: #ffffff;
+    }
+
+    /* Bottom Bar */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #prompt-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-left: 4px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 14px;
+      max-width: 660px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.2s ease;
+    }
+
+    #prompt-box.warn {
+      border-left-color: var(--amber);
+    }
+
+    #prompt-box.error {
+      border-left-color: var(--crimson);
+    }
+
+    #prompt-box.success {
+      border-left-color: var(--emerald);
+    }
+
+    #prompt-title {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    #prompt-box.warn #prompt-title { color: var(--amber); }
+    #prompt-box.error #prompt-title { color: var(--crimson); }
+    #prompt-box.success #prompt-title { color: var(--emerald); }
+
+    #prompt-text {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    #action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(7, 17, 28, 0.45) 0%, rgba(5, 12, 22, 0.82) 100%);
+    }
+
+    .title-card {
+      background: rgba(8, 19, 32, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 14px;
+      padding: 28px 32px;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(34, 211, 238, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px 0;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+    }
+
+    .title-desc {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin: 0 0 18px 0;
+    }
+
+    .title-mechanics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 22px;
+    }
+
+    .mech-chip {
+      background: rgba(15, 32, 52, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .mech-chip strong {
+      display: block;
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .mech-chip.euler strong {
+      color: var(--amber);
+    }
+
+    .mech-chip span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    #btn-start {
+      font-size: 17px;
+      padding: 13px 32px;
+      min-height: 48px;
+      width: 100%;
+      max-width: 280px;
+      letter-spacing: 0.08em;
+    }
+
+    #btn-start:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    /* Modal Overlay */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 10, 18, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      background: rgba(9, 21, 36, 0.96);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      border-radius: 14px;
+      padding: 24px 28px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-card.danger {
+      border-color: rgba(244, 63, 94, 0.75);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 32px rgba(244, 63, 94, 0.25);
+    }
+
+    .modal-card.success {
+      border-color: rgba(52, 211, 153, 0.7);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 32px rgba(52, 211, 153, 0.22);
+    }
+
+    #modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-card.danger #modal-eyebrow { color: var(--crimson); }
+    .modal-card.success #modal-eyebrow { color: var(--emerald); }
+
+    #modal-title {
+      margin: 0 0 10px 0;
+      font-size: 26px;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    #modal-body {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin: 0 0 18px 0;
+    }
+
+    #modal-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: rgba(15, 32, 52, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 8px;
+      padding: 8px 6px;
+    }
+
+    .stat-box .k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-box .v {
+      font-size: 17px;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    #modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile / Compact Landscape Tuning */
+    @media (max-height: 460px), (max-width: 860px) {
+      #hud-layer {
+        padding: 8px 10px;
+      }
+      .hud-pill {
+        padding: 4px 9px;
+      }
+      .hud-label { font-size: 10px; }
+      .hud-value { font-size: 13px; }
+      .phase-badge { font-size: 11px; padding: 5px 9px; }
+      .battery-bar { width: 68px; height: 10px; }
+      .hud-btn { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+      #prompt-box { padding: 7px 10px; max-width: 440px; }
+      #prompt-title { font-size: 11px; }
+      #prompt-text { font-size: 11px; }
+      .title-card { padding: 18px 20px; }
+      .title-mechanics { margin-bottom: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hud-hidden">
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label" id="hud-island-num">ISLAND 1/5</span>
+          <span class="hud-value" id="hud-island-name">PINECREST ATOLL</span>
+        </div>
+        <div class="phase-badge" id="hud-phase-badge">PHASE 1: DIJKSTRA ROUTE</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill battery-wrap">
+          <span class="hud-label">BATTERY</span>
+          <div class="battery-bar">
+            <div class="battery-fill" id="hud-battery-fill"></div>
+          </div>
+          <span class="hud-value" id="hud-battery-text">100%</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label" id="hud-metric-label">BEST COST</span>
+          <span class="hud-value" id="hud-metric-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score-value">0</span>
+        </div>
+        <button class="hud-btn" id="btn-restart" title="Restart Island (R)">RESTART</button>
+        <button class="hud-btn" id="btn-mute" title="Toggle Audio (M)">SFX ON</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="prompt-box">
+        <div id="prompt-title">DIJKSTRA FRONTIER EXPANSION</div>
+        <div id="prompt-text">Tap the lowest-cost frontier village to settle it. Tap amber crosswinds to clear them using battery.</div>
+      </div>
+      <div id="action-bar"></div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">MOUNTAIN MEDICAL DRONE NETWORK</div>
+      <h1 class="title-heading">RIDGEWAY GRAPH COURIER</h1>
+      <p class="title-desc">Dispatch medical supply drones across weighted wind-cost routes and verify one-stroke Euler bridge inspections.</p>
+      <div class="title-mechanics">
+        <div class="mech-chip">
+          <strong>1. DIJKSTRA SHORTEST PATH</strong>
+          <span>Expand the lowest-cost frontier village greedily. Spend battery to clear blocking crosswinds.</span>
+        </div>
+        <div class="mech-chip euler">
+          <strong>2. EULER BRIDGE TOUR</strong>
+          <span>Count odd-degree vertices (0 or 2 = possible) and fly every bridge exactly once.</span>
+        </div>
+      </div>
+      <button class="hud-btn primary" id="btn-start" disabled>INITIALIZING...</button>
+    </div>
+  </div>
+
+  <!-- Modal Overlay (Level Complete / Signal Loss / Campaign Complete) -->
+  <div id="modal-overlay" class="hud-hidden">
+    <div class="modal-card" id="modal-card">
+      <div id="modal-eyebrow">MISSION STATUS</div>
+      <h2 id="modal-title">ISLAND COMPLETE</h2>
+      <p id="modal-body"></p>
+      <div id="modal-stats"></div>
+      <div id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

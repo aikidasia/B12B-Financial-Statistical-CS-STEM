@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Binary Greenhouse</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070e15;
+      --bg-panel: rgba(11, 22, 32, 0.92);
+      --border-dim: rgba(62, 134, 164, 0.34);
+      --cyan: #00f0ff;
+      --cyan-soft: rgba(0, 240, 255, 0.16);
+      --amber: #ff9e2c;
+      --amber-soft: rgba(255, 158, 44, 0.16);
+      --green: #32f59b;
+      --red: #ff6262;
+      --text-main: #e4f6fc;
+      --text-muted: #8bb0c2;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* TOP HUD BAR */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-dim);
+      z-index: 10;
+      min-height: 52px;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.42);
+      color: var(--cyan);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+    .level-pill:hover {
+      background: rgba(0, 240, 255, 0.2);
+    }
+
+    #hud-level-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .spec-chip {
+      background: rgba(8, 17, 25, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-left: 3px solid var(--cyan);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #a9f7ff;
+      white-space: nowrap;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+      padding: 0 4px;
+    }
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .hud-btn {
+      background: rgba(20, 38, 52, 0.85);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      min-height: 36px;
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .hud-btn.muted {
+      color: var(--amber);
+      border-color: rgba(255, 158, 44, 0.5);
+    }
+
+    #btn-truth-toggle {
+      display: none;
+    }
+
+    /* MAIN WORKSPACE */
+    #main-area {
+      position: relative;
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #board-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #hint-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 26, 38, 0.94);
+      border: 1px solid rgba(255, 158, 44, 0.6);
+      color: #ffd59e;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      max-width: min(520px, 90%);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* RIGHT TRUTH TABLE PANEL */
+    #truth-panel {
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-dim);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      z-index: 8;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .truth-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(255, 158, 44, 0.16);
+      border: 1px solid rgba(255, 158, 44, 0.45);
+      color: var(--amber);
+    }
+    .truth-badge.all-pass {
+      background: rgba(50, 245, 155, 0.15);
+      border-color: rgba(50, 245, 155, 0.55);
+      color: var(--green);
+    }
+
+    .truth-table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid rgba(56, 118, 146, 0.28);
+      border-radius: 6px;
+      background: rgba(6, 13, 20, 0.72);
+    }
+
+    table.truth-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      text-align: center;
+    }
+    table.truth-table th {
+      position: sticky;
+      top: 0;
+      background: #0d1c28;
+      color: var(--text-muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    table.truth-table td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(40, 82, 104, 0.22);
+    }
+    table.truth-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    table.truth-table tbody tr:hover {
+      background: rgba(0, 240, 255, 0.08);
+    }
+    table.truth-table tbody tr.active-row {
+      background: rgba(0, 240, 255, 0.13);
+    }
+    table.truth-table tbody tr.testing-row {
+      outline: 1.5px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.24);
+    }
+    table.truth-table tbody tr.row-pass {
+      background: rgba(50, 245, 155, 0.16);
+    }
+    table.truth-table tbody tr.row-fail {
+      background: rgba(255, 98, 98, 0.2);
+    }
+
+    .bit-hi { color: var(--cyan); font-weight: 700; }
+    .bit-lo { color: #c78642; }
+    .ok-pass { color: var(--green); font-weight: 700; }
+    .ok-miss { color: #567385; }
+
+    .truth-tip {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    #btn-verify {
+      width: 100%;
+      padding: 12px 14px;
+      min-height: 46px;
+      border-radius: 7px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.25), rgba(0, 148, 178, 0.25));
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+    }
+    #btn-verify:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.4), rgba(0, 160, 192, 0.35));
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.38);
+    }
+    #btn-verify:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    /* BOTTOM GATE PALETTE DOCK */
+    #gate-dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-dim);
+      overflow-x: auto;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 68px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      background: rgba(16, 30, 42, 0.92);
+      border: 1.5px solid rgba(74, 134, 162, 0.4);
+      color: #cde8f4;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .dock-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+    .dock-btn.active {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.28);
+    }
+    .dock-btn[data-mode="erase"].active {
+      background: rgba(255, 98, 98, 0.2);
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 0 14px rgba(255, 98, 98, 0.28);
+    }
+    .gate-chip-mini {
+      display: inline-flex;
+      align-items: center;
+      color: var(--cyan);
+    }
+    .dock-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border-dim);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    .action-btn {
+      min-width: 62px;
+      color: var(--text-muted);
+    }
+
+    /* OVERLAYS & MODALS */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 18px;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    body.on-title #top-bar,
+    body.on-title #truth-panel,
+    body.on-title #gate-dock {
+      display: none !important;
+    }
+
+    #title-overlay {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(6, 22, 32, 0.56), rgba(5, 11, 17, 0.86)),
+        url('assets/title_backdrop.png') center/cover no-repeat;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: rgba(8, 17, 25, 0.86);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      border-radius: 14px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 240, 255, 0.14);
+    }
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      margin-bottom: 8px;
+    }
+    .title-h1 {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 46px);
+      line-height: 1.06;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
+    }
+    .title-h1 span {
+      color: var(--cyan);
+    }
+    .title-desc {
+      margin: 14px auto 22px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #c2dce8;
+      max-width: 440px;
+    }
+    .title-legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 22px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(14, 28, 38, 0.8);
+      border: 1px solid var(--border-dim);
+    }
+    .dot-cyan {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+    }
+    .dot-amber {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--amber); box-shadow: 0 0 8px var(--amber);
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      padding: 12px 34px;
+      border-radius: 8px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.32), rgba(0, 145, 178, 0.34));
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.3);
+    }
+    .primary-cta:hover {
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.48), rgba(0, 165, 198, 0.44));
+    }
+
+    .modal-backdrop {
+      background: rgba(4, 10, 16, 0.78);
+    }
+
+    .modal-card {
+      background: #0c1823;
+      border: 1.5px solid rgba(0, 240, 255, 0.48);
+      border-radius: 12px;
+      padding: 22px 24px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 21px;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+    }
+    .vic-stars {
+      font-size: 34px;
+      letter-spacing: 6px;
+      color: var(--amber);
+      text-shadow: 0 0 14px rgba(255, 158, 44, 0.5);
+      margin-bottom: 14px;
+    }
+    .vic-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .vic-stat {
+      background: rgba(7, 15, 22, 0.85);
+      border: 1px solid var(--border-dim);
+      border-radius: 7px;
+      padding: 10px;
+    }
+    .vic-stat-k {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+    .vic-stat-v {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+    .vic-bonus {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 18px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* LEVEL SELECT GRID */
+    #levels-modal .modal-card {
+      max-width: 620px;
+    }
+    #levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+    .level-card {
+      background: rgba(10, 22, 32, 0.92);
+      border: 1.5px solid var(--border-dim);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    .level-card:hover:not(:disabled) {
+      border-color: var(--cyan);
+    }
+    .level-card.current {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+    }
+    .level-card.done {
+      border-color: rgba(50, 245, 155, 0.5);
+    }
+    .level-card:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .lc-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .lc-num { color: var(--cyan); font-weight: 700; }
+    .lc-stars { color: var(--amber); }
+    .lc-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .lc-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    /* COMPACT / MOBILE RESPONSIVE REFINEMENTS */
+    @media (max-width: 900px) {
+      #top-bar {
+        padding: 6px 10px;
+        gap: 6px;
+        min-height: 46px;
+      }
+      #hud-level-title {
+        display: none;
+      }
+      .spec-chip {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+      #truth-panel {
+        width: 204px;
+        padding: 8px;
+        gap: 7px;
+      }
+      .truth-tip {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px), (max-height: 420px) {
+      #top-bar {
+        padding: 5px 8px 5px 54px; /* Keep clear of top-left host Play menu on phones */
+        min-height: 44px;
+      }
+      .stat-box.score-box {
+        display: none;
+      }
+      #truth-panel {
+        width: 196px;
+        padding: 7px;
+      }
+      #btn-verify {
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      #gate-dock {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .dock-btn {
+        min-height: 44px;
+        min-width: 58px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #btn-truth-toggle {
+        display: inline-flex;
+        align-items: center;
+      }
+      #truth-panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(260px, 82vw);
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+        box-shadow: -8px 0 28px rgba(0, 0, 0, 0.7);
+      }
+      #truth-panel.drawer-open {
+        transform: translateX(0);
+      }
+      .spec-chip {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="top-bar">
+      <div class="hud-group">
+        <button id="btn-levels" class="level-pill" title="Select Circuit Level">
+          <span id="hud-level-badge">LVL 1/6</span>
+          <span>▾</span>
+        </button>
+        <span id="hud-level-title">Dry Soil Check</span>
+        <div id="hud-spec-formula" class="spec-chip">SPRINKLER = DRY AND (NOT RAIN)</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="stat-box">
+          <span class="stat-label">TIME</span>
+          <span id="hud-timer" class="stat-val">0.0s</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">WIRE</span>
+          <span id="hud-wire-len" class="stat-val">0.0u</span>
+        </div>
+        <div class="stat-box score-box">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-val">0</span>
+        </div>
+        <button id="btn-truth-toggle" class="hud-btn">TABLE 0/4</button>
+        <button id="btn-hint" class="hud-btn" title="Show logic hint">HINT</button>
+        <button id="btn-mute" class="hud-btn" title="Toggle audio">AUDIO: ON</button>
+      </div>
+    </header>
+
+    <main id="main-area">
+      <div id="board-stage">
+        <canvas id="board-canvas"></canvas>
+        <div id="hint-banner" class="hidden"></div>
+      </div>
+
+      <aside id="truth-panel">
+        <div class="panel-header">
+          <span class="panel-title">TRUTH TABLE</span>
+          <span id="truth-summary" class="truth-badge">0/4 PASS</span>
+        </div>
+        <div class="truth-table-wrap">
+          <table class="truth-table">
+            <thead id="truth-thead"></thead>
+            <tbody id="truth-tbody"></tbody>
+          </table>
+        </div>
+        <div class="truth-tip">Click switches or table rows to test live pulses. Right-click to remove.</div>
+        <button id="btn-verify">VERIFY CIRCUIT</button>
+      </aside>
+    </main>
+
+    <footer id="gate-dock"></footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay">
+    <div class="title-card">
+      <div class="title-kicker">AUTOMATED GREENHOUSE // LOGIC PCB</div>
+      <h1 class="title-h1">BINARY <span>GREENHOUSE</span></h1>
+      <p class="title-desc">
+        Snap AND, OR, NOT, XOR, and NAND chips onto the glowing breadboard, route binary signal traces, and verify every truth-table state to power the greenhouse.
+      </p>
+      <div class="title-legend">
+        <span class="legend-item"><span class="dot-cyan"></span> 1 = HIGH</span>
+        <span class="legend-item"><span class="dot-amber"></span> 0 = LOW</span>
+      </div>
+      <button id="btn-start" class="primary-cta">START WIRING</button>
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE MODAL -->
+  <div id="victory-modal" class="overlay modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="vic-title" class="modal-title">CIRCUIT VERIFIED</h2>
+      <div id="vic-stars" class="vic-stars">★★★</div>
+      <div class="vic-stats">
+        <div class="vic-stat">
+          <div class="vic-stat-k">SPEED RUN</div>
+          <div id="vic-time" class="vic-stat-v">12.4s</div>
+        </div>
+        <div class="vic-stat">
+          <div class="vic-stat-k">WIRE LENGTH</div>
+          <div id="vic-wire" class="vic-stat-v">11.2u</div>
+        </div>
+      </div>
+      <div id="vic-bonus" class="vic-bonus">+800 PTS</div>
+      <div class="modal-actions">
+        <button id="btn-replay-level" class="hud-btn">OPTIMIZE AGAIN</button>
+        <button id="btn-next-level" class="primary-cta">NEXT CIRCUIT →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT MODAL -->
+  <div id="levels-modal" class="overlay modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 class="modal-title">GREENHOUSE CIRCUITS</h2>
+      <div id="levels-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-close-levels" class="hud-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>FairBot Training Lab</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0F172A;
+      --bg-panel: #1E293B;
+      --bg-card: #131C31;
+      --border: #334155;
+      --border-bright: #475569;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --cyan: #22D3EE;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --coral: #F43F5E;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      user-select: none;
+    }
+
+    /* Subtle lab grid texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==================== TITLE OVERLAY ==================== */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.92) 78%),
+        url('assets/backgrounds/title_bg.png') center / cover no-repeat;
+      padding: 16px;
+      transition: opacity 0.25s ease;
+    }
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      max-width: 660px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      border-radius: 14px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .title-bot-icon {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.5));
+    }
+    .title-kicker {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    .title-main {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+      text-shadow: 0 0 22px rgba(34, 211, 238, 0.35);
+      margin-bottom: 10px;
+    }
+    .title-sub {
+      color: #CBD5E1;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+    .pillar {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .pillar-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+    .pillar-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .btn-primary-lg {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      padding: 13px 34px;
+      border-radius: 9px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, #0891B2, #0E7490);
+      color: #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.32);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      min-height: 46px;
+    }
+    .btn-primary-lg:hover {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
+    }
+    .btn-primary-lg:active {
+      transform: scale(0.98);
+    }
+
+    /* ==================== MAIN LAB APP ==================== */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 12px 10px;
+      gap: 7px;
+    }
+    #app.hidden-app {
+      display: none;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+      min-height: 44px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .scenario-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .scenario-tabs::-webkit-scrollbar { display: none; }
+
+    .scenario-btn {
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+      min-height: 30px;
+    }
+    .scenario-btn.active {
+      border-color: var(--cyan);
+      color: #FFFFFF;
+      background: rgba(34, 211, 238, 0.16);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.18);
+    }
+    .scenario-btn.locked {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .stat-pill .label { color: var(--text-muted); font-size: 11px; }
+    .stat-pill .val-gold { color: var(--amber); font-weight: 700; }
+    .stat-pill .val-cyan { color: var(--cyan); font-weight: 700; }
+
+    .btn-sm {
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-bright);
+      background: #273549;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 30px;
+      transition: filter 0.12s ease, transform 0.08s ease;
+    }
+    .btn-sm:hover { filter: brightness(1.15); }
+    .btn-sm:active { transform: scale(0.97); }
+    .btn-sm.accent-amber {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.2);
+      color: #FDE68A;
+    }
+    .btn-sm.accent-amber.pulse {
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      animation: pulseGlow 1.6s infinite;
+    }
+    .btn-sm.accent-cyan {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.18);
+      color: #CFFAFE;
+    }
+    .btn-sm.accent-emerald {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.22);
+      color: #D1FAE5;
+    }
+    .btn-sm.active-mode {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.28);
+      color: #FFFFFF;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 6px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 16px rgba(245, 158, 11, 0.75); }
+    }
+
+    /* Mission / Onboarding Strip */
+    .mission-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-left: 3px solid var(--cyan);
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .mission-text {
+      color: #E2E8F0;
+      line-height: 1.3;
+    }
+    .mission-tag {
+      font-family: var(--font-display);
+      color: var(--cyan);
+      margin-right: 6px;
+      letter-spacing: 0.05em;
+    }
+    .mission-diag {
+      font-size: 11px;
+      color: var(--amber);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Main 2-Column Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 46% 1fr;
+      gap: 9px;
+    }
+
+    .panel {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      background: rgba(15, 23, 42, 0.55);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* LEFT PANEL: Scatter Plot + Controls */
+    .scatter-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #0B1221;
+      margin: 8px 8px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    #scatter-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .scatter-legend {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 10px;
+      pointer-events: none;
+    }
+    .leg-item { display: flex; align-items: center; gap: 4px; color: #CBD5E1; }
+    .dot-safe { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); display: inline-block; }
+    .tri-haz {
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 8px solid var(--coral);
+      display: inline-block;
+    }
+
+    .lab-controls {
+      padding: 6px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .balance-meter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .balance-bar {
+      width: 82px;
+      height: 8px;
+      background: #0F172A;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+    .balance-sunny { background: var(--amber); height: 100%; transition: width 0.2s; }
+    .balance-rainy { background: var(--cyan); height: 100%; transition: width 0.2s; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .slider-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 6px;
+    }
+    .complexity-badge {
+      font-family: var(--font-display);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+    .complexity-badge.underfit { color: #FDE68A; border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+    .complexity-badge.balanced { color: #A7F3D0; border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); }
+    .complexity-badge.overfit { color: #FECDD3; border-color: var(--coral); background: rgba(244, 63, 94, 0.18); }
+
+    /* RIGHT COLUMN: Track + Metrics */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+    }
+
+    .track-panel {
+      flex: 1.15;
+      min-height: 0;
+    }
+    .track-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #0B1221;
+      overflow: hidden;
+    }
+    #track-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Safety Stop Overlay inside Track */
+    #safety-stop-banner {
+      position: absolute;
+      inset: 8px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid var(--coral);
+      border-radius: 8px;
+      padding: 12px 16px;
+      backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+    #safety-stop-banner.visible {
+      display: flex;
+    }
+    .stop-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .stop-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--coral);
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .stop-title.fp { color: var(--amber); }
+    .stop-desc {
+      font-size: 12px;
+      color: #E2E8F0;
+      line-height: 1.35;
+    }
+    .btn-override {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      padding: 10px 16px;
+      border-radius: 7px;
+      border: 1.5px solid var(--amber);
+      background: linear-gradient(135deg, #D97706, #B45309);
+      color: #FFFFFF;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 44px;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.38);
+    }
+    .btn-override:hover { filter: brightness(1.12); }
+
+    .track-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-run {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1.5px solid var(--emerald);
+      background: linear-gradient(135deg, #059669, #047857);
+      color: #FFFFFF;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .btn-run:hover { filter: brightness(1.12); }
+    .btn-run:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .weather-pill {
+      font-family: var(--font-display);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--amber);
+    }
+    .weather-pill.rainy {
+      color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.5);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    /* Bottom Right Panel: Confusion Matrix + Gauges */
+    .metrics-panel {
+      flex: 0.88;
+      min-height: 0;
+    }
+    .metrics-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 10px;
+      padding: 8px 10px;
+      align-items: center;
+    }
+
+    /* Confusion Matrix 2x2 */
+    .cm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cm-axis-top {
+      display: grid;
+      grid-template-columns: 52px 1fr 1fr;
+      text-align: center;
+      font-size: 10px;
+      color: var(--text-muted);
+      gap: 4px;
+    }
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 52px 1fr 1fr;
+      gap: 4px;
+      align-items: stretch;
+    }
+    .cm-row-label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 4px;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: right;
+      line-height: 1.15;
+    }
+    .cm-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.15s ease, border-color 0.2s;
+    }
+    .cm-cell.flash { transform: scale(1.06); }
+    .cm-cell.tp { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.1); }
+    .cm-cell.fn { border-color: rgba(244, 63, 94, 0.6); background: rgba(244, 63, 94, 0.12); }
+    .cm-cell.fp { border-color: rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.12); }
+    .cm-cell.tn { border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.08); }
+    .cm-code { font-family: var(--font-display); font-size: 11px; color: var(--text-muted); }
+    .cm-num { font-family: var(--font-display); font-size: 20px; line-height: 1.1; color: #FFFFFF; }
+    .cm-sub { font-size: 9px; color: var(--text-muted); }
+
+    /* Gauges */
+    .gauges-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      justify-content: center;
+    }
+    .gauge-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+    .gauge-name { color: #CBD5E1; font-family: var(--font-display); letter-spacing: 0.04em; }
+    .gauge-val { font-weight: 700; color: var(--cyan); }
+    .gauge-track {
+      width: 100%;
+      height: 8px;
+      background: #0B1221;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      background: var(--emerald);
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .acc-compare {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      padding: 4px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text-muted);
+    }
+    .acc-compare strong { color: #FFFFFF; }
+
+    /* ==================== MODALS (PITCH BOARD & GUIDE) ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 15, 28, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #141E33;
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 18px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: #FFFFFF;
+      letter-spacing: 0.05em;
+    }
+
+    .pitch-section-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 10px 0 6px;
+    }
+    .pitch-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .pitch-opt {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-bright);
+      background: #1E293B;
+      color: var(--text-main);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .pitch-opt:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+    .pitch-opt strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .pitch-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      display: none;
+    }
+    .pitch-feedback.show { display: block; }
+    .pitch-feedback.approved {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--emerald);
+      color: #D1FAE5;
+    }
+    .pitch-feedback.revise {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--amber);
+      color: #FEF3C7;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .upgrade-card {
+      background: #0F172A;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .upgrade-card h4 {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: #FFFFFF;
+    }
+    .upgrade-card p {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .guide-box {
+      background: #0F172A;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .guide-box h4 {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .guide-box p {
+      font-size: 11px;
+      color: #CBD5E1;
+      line-height: 1.45;
+    }
+
+    /* ==================== RESPONSIVE / MOBILE LANDSCAPE ==================== */
+    @media (max-width: 900px) {
+      #app { padding: 4px 6px 5px; gap: 4px; }
+      .top-bar { padding: 3px 6px; min-height: 32px; gap: 4px; }
+      .brand-name { font-size: 12px; }
+      .scenario-tabs { justify-content: flex-start; gap: 3px; }
+      .scenario-btn { font-size: 10px; padding: 3px 6px; min-height: 24px; }
+      .stat-pill { padding: 2px 6px; font-size: 10px; }
+      .stat-pill .label { display: none; }
+      .btn-sm { font-size: 10px; padding: 3px 6px; min-height: 24px; }
+      .mission-bar { padding: 3px 8px; font-size: 11px; }
+      .mission-diag { display: none; }
+      .workspace { gap: 5px; }
+      .panel-header { padding: 3px 7px; }
+      .panel-title { font-size: 10px; }
+      .panel-sub { font-size: 10px; }
+      .cm-num { font-size: 14px; }
+      .title-card { padding: 14px 18px; }
+      .title-pillars { gap: 6px; margin-bottom: 12px; }
+    }
+    @media (max-height: 460px) {
+      .mission-bar { display: none; }
+      .cm-sub { display: none; }
+      .acc-compare { display: none; }
+      .scatter-wrap { margin: 4px 5px 2px; }
+      .lab-controls { padding: 3px 6px 4px; gap: 3px; }
+      .track-footer { padding: 3px 6px; }
+      .btn-run { padding: 3px 10px; font-size: 11px; min-height: 26px; }
+      .metrics-body { padding: 4px 6px; gap: 6px; }
+      .cm-cell { padding: 2px 4px; }
+      .cm-code { font-size: 9px; }
+      .cm-axis-top, .cm-row-label { font-size: 9px; }
+      .gauges-wrap { gap: 4px; }
+      .gauge-head { font-size: 9px; }
+      .gauge-track { height: 6px; }
+      .title-pillars { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TITLE OVERLAY -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-badge-row">
+        <img src="assets/sprites/fairbot.png" alt="FairBot" class="title-bot-icon">
+        <div style="text-align:left">
+          <div class="title-kicker">Ethical-AI Robotics Lab</div>
+          <h1 class="title-main">FAIRBOT TRAINING LAB</h1>
+        </div>
+      </div>
+      <p class="title-sub">
+        FairBot was trained mostly on <strong>sunny-day</strong> sidewalk photos. Audit its dataset, tune its decision boundary without overfitting noise, and guide it safely through sudden downpours.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <div class="pillar-title">1. Balance Data</div>
+          <div class="pillar-desc">Toggle or add Rainy samples so FairBot learns wet hazards &amp; puddle glare.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">2. Tune Boundary</div>
+          <div class="pillar-desc">Adjust Model Complexity to separate classes without memorizing noise.</div>
+        </div>
+        <div class="pillar">
+          <div class="pillar-title">3. Audit &amp; Pitch</div>
+          <div class="pillar-desc">Inspect Confusion Matrix errors, override Safety Stops &amp; earn Stipends.</div>
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary-lg">START LAB SESSION</button>
+    </div>
+  </div>
+
+  <!-- MAIN LAB INTERFACE -->
+  <div id="app" class="hidden-app">
+    <header class="top-bar">
+      <div class="brand-group">
+        <span class="brand-dot"></span>
+        <span class="brand-name">FAIRBOT LAB</span>
+      </div>
+
+      <div class="scenario-tabs" id="scenario-tabs"></div>
+
+      <div class="hud-right">
+        <div class="stat-pill"><span class="label">STIPEND</span><span class="val-gold" id="hud-stipend">$150</span></div>
+        <div class="stat-pill"><span class="label">SCORE</span><span class="val-cyan" id="hud-score">0</span></div>
+        <button id="btn-pitch" class="btn-sm accent-amber">PITCH BOARD</button>
+        <button id="btn-guide" class="btn-sm">? GUIDE</button>
+        <button id="btn-mute" class="btn-sm" title="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <div class="mission-bar">
+      <div class="mission-text" id="mission-text">
+        <span class="mission-tag">MISSION</span>
+        Run the biased Sunny-only model on the Test Street to observe rain failures!
+      </div>
+      <div class="mission-diag" id="mission-diag">Bias Warning: 86% Sunny</div>
+    </div>
+
+    <main class="workspace">
+      <!-- LEFT PANEL: SCATTER PLOT & DATASET CONTROLS -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Training Dataset &amp; Decision Boundary</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="leg-item" style="font-size:11px"><span class="dot-safe"></span>Safe</span>
+            <span class="leg-item" style="font-size:11px"><span class="tri-haz"></span>Hazard</span>
+            <span class="panel-sub" id="sample-count-label">14 Active</span>
+          </div>
+        </div>
+
+        <div class="scatter-wrap">
+          <canvas id="scatter-canvas"></canvas>
+        </div>
+
+        <div class="lab-controls">
+          <div class="ctrl-row">
+            <div class="balance-meter">
+              <span id="balance-text">☀ 12 / 🌧 2</span>
+              <div class="balance-bar">
+                <div class="balance-sunny" id="bar-sunny" style="width:86%"></div>
+                <div class="balance-rainy" id="bar-rainy" style="width:14%"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button id="btn-balance" class="btn-sm accent-cyan">Balance Rainy</button>
+              <button id="btn-reset-bias" class="btn-sm">Biased Set</button>
+              <button id="btn-mode-toggle" class="btn-sm active-mode" title="Click points to toggle">Toggle</button>
+              <button id="btn-mode-safe" class="btn-sm" title="Click plot to add Safe sample">+Safe</button>
+              <button id="btn-mode-hazard" class="btn-sm" title="Click plot to add Hazard sample">+Hazard</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <span class="slider-label">Model Complexity: <strong id="complexity-num">2</strong></span>
+            <input id="complexity-slider" type="range" min="1" max="10" value="2">
+            <span id="complexity-badge" class="complexity-badge underfit">Linear</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: TEST TRACK + CONFUSION MATRIX -->
+      <div class="right-col">
+        <section class="panel track-panel">
+          <div class="panel-header">
+            <span class="panel-title">Sidewalk-Robot Test Street</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="track-progress" class="panel-sub">Ready — 10 Unseen Objects</span>
+              <span id="weather-pill" class="weather-pill">☀ SUNNY</span>
+            </div>
+          </div>
+
+          <div class="track-wrap">
+            <canvas id="track-canvas"></canvas>
+            <div id="safety-stop-banner">
+              <div class="stop-inner">
+                <div>
+                  <div id="stop-title" class="stop-title">SAFETY STOP — FALSE NEGATIVE</div>
+                  <div id="stop-desc" class="stop-desc">FairBot missed a Hazard in low-contrast rain!</div>
+                </div>
+                <button id="btn-override" class="btn-override">MANUAL OVERRIDE</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="track-footer">
+            <div class="track-actions">
+              <button id="btn-run-test" class="btn-run">▶ RUN TEST STREET</button>
+              <button id="btn-stop-test" class="btn-sm">↺ RESET</button>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="chk-auto-override">
+              Auto-Override Stops
+            </label>
+          </div>
+        </section>
+
+        <section class="panel metrics-panel">
+          <div class="panel-header">
+            <span class="panel-title">Confusion Matrix &amp; Telemetry</span>
+            <span class="panel-sub" id="telemetry-status">Awaiting Test Run</span>
+          </div>
+
+          <div class="metrics-body">
+            <!-- 2x2 Confusion Matrix -->
+            <div class="cm-wrap">
+              <div class="cm-axis-top">
+                <span></span>
+                <span>Pred: HAZARD</span>
+                <span>Pred: SAFE</span>
+              </div>
+              <div class="cm-grid">
+                <div class="cm-row-label">Actual<br>HAZARD</div>
+                <div class="cm-cell tp" id="cell-tp" title="True Positive: Correctly detected real hazard">
+                  <span class="cm-code">TP</span>
+                  <span class="cm-num" id="cm-tp">0</span>
+                  <span class="cm-sub">Hazard Caught</span>
+                </div>
+                <div class="cm-cell fn" id="cell-fn" title="False Negative: Missed a real hazard! Safety risk!">
+                  <span class="cm-code">FN</span>
+                  <span class="cm-num" id="cm-fn">0</span>
+                  <span class="cm-sub">Missed Hazard</span>
+                </div>
+
+                <div class="cm-row-label">Actual<br>SAFE</div>
+                <div class="cm-cell fp" id="cell-fp" title="False Positive: Unnecessary brake on safe puddle/path">
+                  <span class="cm-code">FP</span>
+                  <span class="cm-num" id="cm-fp">0</span>
+                  <span class="cm-sub">False Brake</span>
+                </div>
+                <div class="cm-cell tn" id="cell-tn" title="True Negative: Smoothly cleared safe sidewalk">
+                  <span class="cm-code">TN</span>
+                  <span class="cm-num" id="cm-tn">0</span>
+                  <span class="cm-sub">Safe Clear</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Precision / Recall / F1 Gauges -->
+            <div class="gauges-wrap">
+              <div class="gauge-row">
+                <div class="gauge-head">
+                  <span class="gauge-name">PRECISION (Low False Brakes)</span>
+                  <span class="gauge-val" id="val-precision">--%</span>
+                </div>
+                <div class="gauge-track"><div class="gauge-fill" id="bar-precision"></div></div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-head">
+                  <span class="gauge-name">RECALL (Hazards Caught)</span>
+                  <span class="gauge-val" id="val-recall">--%</span>
+                </div>
+                <div class="gauge-track"><div class="gauge-fill" id="bar-recall"></div></div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-head">
+                  <span class="gauge-name">F1 BALANCE SCORE</span>
+                  <span class="gauge-val" id="val-f1">--%</span>
+                </div>
+                <div class="gauge-track"><div class="gauge-fill" id="bar-f1"></div></div>
+              </div>
+              <div class="acc-compare">
+                <span>Train Acc: <strong id="val-train-acc">--%</strong></span>
+                <span>Test Acc: <strong id="val-test-acc">--%</strong></span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ACADEMIC BOARD PITCH & UPGRADES MODAL -->
+  <div id="pitch-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">ACADEMIC REVIEW BOARD</span>
+        <button id="btn-close-pitch" class="btn-sm">✕ CLOSE</button>
+      </div>
+      <p style="font-size:12px;color:#CBD5E1;line-height:1.4" id="pitch-summary">
+        Present your audit findings from the latest test run to earn Research Stipends.
+      </p>
+
+      <div class="pitch-section-label">1. Select Your Model Audit Pitch</div>
+      <div class="pitch-options" id="pitch-options"></div>
+      <div class="pitch-feedback" id="pitch-feedback"></div>
+
+      <div class="pitch-section-label">2. Lab Upgrades &amp; Deeper Test Scenarios</div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+    </div>
+  </div>
+
+  <!-- LAB GUIDE MODAL -->
+  <div id="guide-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">ETHICAL-AI LAB GUIDE</span>
+        <button id="btn-close-guide" class="btn-sm">✕ CLOSE</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h4>Dataset Bias (Sunny vs. Rainy)</h4>
+          <p>Models trained mostly on sunny photos fail during sudden downpours: slick puddles look bright (False Positives) while wet hazards have low contrast (False Negatives).</p>
+        </div>
+        <div class="guide-box">
+          <h4>Overfitting vs. Generalization</h4>
+          <p>High Model Complexity (7–10) memorizes noisy outlier training samples—achieving ~100% Train Accuracy while failing on unseen Test Streets! Keep Complexity around 3–5.</p>
+        </div>
+        <div class="guide-box">
+          <h4>Precision vs. Recall</h4>
+          <p><strong>Precision</strong> = TP / (TP + FP). Low precision means FairBot keeps false-braking on harmless puddles.<br><strong>Recall</strong> = TP / (TP + FN). Low recall means FairBot misses real hazards!</p>
+        </div>
+        <div class="guide-box">
+          <h4>Safety Stops &amp; Stipends</h4>
+          <p>Misclassifications lock FairBot until you click <strong>Manual Override</strong> (or press Space). Pitch your audit improvements to the Academic Board to fund new test scenarios!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

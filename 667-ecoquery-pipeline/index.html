@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>EcoQuery Pipeline — Wildlife Conservation Data Hub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="pipeline-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Wildlife Conservation Data Hub</div>
+      <h1 class="title-heading">EcoQuery Pipeline</h1>
+      <p class="title-desc">
+        Snap visual relational query blocks onto the conveyor pipeline to join park boundaries, filter sightings, and uncover predator territory conflicts.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill join">JOIN ON park_id</span>
+        <span class="title-pill where">WHERE AND / OR / NOT</span>
+        <span class="title-pill group">GROUP BY SUM</span>
+        <span class="title-pill order">ORDER BY DESC</span>
+      </div>
+      <button id="start-btn" type="button" class="primary-cta">Launch Data Hub</button>
+    </div>
+  </div>
+
+  <!-- Main Interactive App -->
+  <div id="app-root" class="hidden">
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">EcoQuery Pipeline</span>
+      </div>
+      <nav id="challenge-tabs" class="challenge-tabs" aria-label="Conservation Challenges"></nav>
+      <div class="hud-right">
+        <div id="score-badge" class="score-badge">SCORE 0</div>
+        <button id="mute-btn" type="button" class="icon-btn" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <section class="objective-bar">
+      <div class="objective-meta">
+        <span id="objective-tag" class="objective-tag">Challenge 1</span>
+        <p id="objective-question" class="objective-question"></p>
+      </div>
+      <button id="verify-btn" type="button" class="verify-btn hidden">Stamp Report Card</button>
+    </section>
+
+    <main class="workspace-grid">
+      <!-- Left Column: Linked Source Tables -->
+      <div id="source-tables-col" class="panel-col"></div>
+
+      <!-- Center Column: Conveyor Pipeline Track + Safety Net + Query Block Dock -->
+      <div class="panel-col">
+        <section class="card pipeline-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="table-dot" style="background: #22D3EE"></span>
+              <h2 class="card-title">Conveyor Query Pipeline</h2>
+            </div>
+            <div class="pipeline-actions">
+              <button id="undo-btn" type="button" class="mini-btn">Undo</button>
+              <button id="clear-btn" type="button" class="mini-btn">Clear</button>
+            </div>
+          </div>
+          <div class="pipeline-track-wrap">
+            <div id="pipeline-dropzone" class="pipeline-dropzone" role="region" aria-label="Query Pipeline Drop Zone"></div>
+            <div id="safety-net-banner" class="safety-net-banner hidden" role="alert"></div>
+          </div>
+        </section>
+
+        <section class="card dock-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="table-dot" style="background: #F59E0B"></span>
+              <h2 class="card-title">Query Block Dock</h2>
+            </div>
+            <span class="card-badge" id="dock-hint">Drag or Click to Snap</span>
+          </div>
+          <div id="block-dock" class="block-dock-grid"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Summary Metrics + Live Result Preview Table -->
+      <div class="panel-col">
+        <div class="metrics-strip">
+          <div class="metric-box">
+            <div id="metric-rows" class="metric-val">0</div>
+            <div class="metric-lbl">Output Rows</div>
+          </div>
+          <div class="metric-box">
+            <div id="metric-tables" class="metric-val">1</div>
+            <div class="metric-lbl">Linked Tables</div>
+          </div>
+          <div class="metric-box">
+            <div id="metric-status" class="metric-val">READY</div>
+            <div class="metric-lbl">Pipeline</div>
+          </div>
+        </div>
+
+        <section id="output-card" class="card output-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="table-dot" style="background: #10B981"></span>
+              <h2 class="card-title">Live Result Preview</h2>
+            </div>
+            <span id="output-cols-badge" class="card-badge">0 cols</span>
+          </div>
+          <div id="output-table-wrap" class="table-scroll"></div>
+          <div id="status-footer" class="status-footer"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Stamped Conservation Report Card Modal -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="report-card">
+      <div class="report-top">
+        <div>
+          <div id="report-kicker" class="report-kicker">Conservation Report Card</div>
+          <h2 id="report-title" class="report-title"></h2>
+          <p id="report-note" class="report-note"></p>
+        </div>
+        <div id="report-stamp" class="report-stamp">VERIFIED</div>
+      </div>
+      <div id="report-chart" class="chart-box"></div>
+      <div class="report-footer">
+        <button id="report-close-btn" type="button" class="icon-btn">Inspect Query</button>
+        <button id="report-next-btn" type="button" class="primary-cta">Next Challenge</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
