@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Flux &amp; Flow Lab — Related Rates Calculus Sandbox</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #07111f;
+      --panel-bg: rgba(9, 20, 36, 0.88);
+      --panel-bg-solid: rgba(11, 24, 44, 0.96);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --cyan: #22d3ee;
+      --cyan-bright: #67e8f9;
+      --aqua: #0ea5e9;
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --red: #ef4444;
+      --red-bright: #f87171;
+      --green: #10b981;
+      --text-main: #e6f4ff;
+      --text-dim: #8bb3cf;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Telemetry Strip */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan-bright);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .scenario-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(5, 13, 25, 0.7);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .scenario-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .scenario-tab:hover {
+      color: var(--text-main);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .scenario-tab.active {
+      color: #041320;
+      background: var(--cyan);
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+    }
+
+    .stats-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(14, 34, 58, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .stat-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    .shields-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(14, 34, 58, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .shield-pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+      transition: all 0.2s ease;
+    }
+
+    .shield-pip.lost {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      box-shadow: none;
+    }
+
+    .icon-btn {
+      background: rgba(14, 34, 58, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 34px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(34, 211, 238, 0.18);
+    }
+
+    .icon-btn.active {
+      background: rgba(34, 211, 238, 0.28);
+      border-color: var(--cyan-bright);
+      color: var(--cyan-bright);
+    }
+
+    /* Middle Area: Left Alert Banner + Right Equation Lab Console */
+    .middle-stage {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 0;
+      margin: 8px 0;
+      position: relative;
+    }
+
+    .left-alerts {
+      position: absolute;
+      left: 16px;
+      bottom: 164px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 280px;
+      z-index: 15;
+    }
+
+    .clog-alert-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(127, 29, 29, 0.92);
+      border: 2px solid var(--red-bright);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+      animation: pulseRed 0.55s infinite alternate;
+    }
+
+    .clog-alert-banner.visible {
+      display: flex;
+    }
+
+    @keyframes pulseRed {
+      from { box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); transform: scale(1); }
+      to { box-shadow: 0 0 28px rgba(248, 113, 113, 0.85); transform: scale(1.015); }
+    }
+
+    .clog-alert-title {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: #fecaca;
+      text-transform: uppercase;
+    }
+
+    .clog-alert-sub {
+      font-size: 11px;
+      color: #fee2e2;
+      line-height: 1.25;
+    }
+
+    .feedback-toast {
+      display: none;
+      background: var(--panel-bg-solid);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 9px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .feedback-toast.visible {
+      display: block;
+    }
+
+    .feedback-toast.success {
+      border-color: var(--green);
+      background: rgba(6, 42, 34, 0.94);
+    }
+
+    .feedback-toast.warn {
+      border-color: var(--amber);
+      background: rgba(48, 30, 6, 0.94);
+    }
+
+    .feedback-toast.miss {
+      border-color: var(--red);
+      background: rgba(54, 14, 18, 0.94);
+    }
+
+    .feedback-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .feedback-body {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    /* Equation & Prediction Lab Side Panel */
+    .lab-panel {
+      margin-left: auto;
+      width: 356px;
+      max-width: 92vw;
+      max-height: 100%;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .lab-panel.collapsed {
+      display: none;
+    }
+
+    .lab-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(14, 34, 58, 0.85);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .lab-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+    }
+
+    .lab-panel-body {
+      padding: 8px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .snapshot-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(6, 16, 30, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
+
+    .snapshot-vals {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.38;
+      color: var(--text-main);
+    }
+
+    .snapshot-vals strong {
+      color: var(--cyan-bright);
+    }
+
+    .step-card {
+      background: rgba(8, 20, 38, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .step-card.solved {
+      border-color: rgba(16, 185, 129, 0.65);
+      background: rgba(6, 36, 30, 0.52);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+    }
+
+    .step-card.solved .step-header {
+      color: #34d399;
+    }
+
+    .step-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-bright);
+    }
+
+    .step-card.solved .step-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .eq-options {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eq-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(14, 34, 58, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      line-height: 1.25;
+    }
+
+    .eq-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .eq-btn.correct {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: #34d399;
+      color: #d1fae5;
+    }
+
+    .eq-btn.wrong {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--red-bright);
+      color: #fecaca;
+    }
+
+    .predict-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .predict-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(4, 12, 24, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 7px;
+      color: var(--cyan-bright);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 7px 10px;
+      outline: none;
+    }
+
+    .predict-input:focus {
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+
+    .predict-unit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .hint-box {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px dashed rgba(56, 189, 248, 0.4);
+      border-radius: 6px;
+      padding: 6px 8px;
+      line-height: 1.4;
+    }
+
+    .hint-box.visible {
+      display: block;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .primary-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      border: 1px solid var(--cyan-bright);
+      color: #031320;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35);
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+    }
+
+    .secondary-btn {
+      background: rgba(14, 34, 58, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    /* Bottom Control Deck */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .valve-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 230px;
+      max-width: 440px;
+    }
+
+    .valve-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+      white-space: nowrap;
+    }
+
+    .valve-slider {
+      flex: 1;
+      accent-color: var(--amber);
+      height: 8px;
+      cursor: pointer;
+    }
+
+    .valve-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan-bright);
+      min-width: 90px;
+      text-align: right;
+    }
+
+    .hazard-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .purge-btn {
+      background: rgba(127, 29, 29, 0.45);
+      border: 1.5px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .purge-btn.urgent {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: #fecaca;
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.75);
+      animation: pulseRed 0.45s infinite alternate;
+    }
+
+    /* Fullscreen Overlays (Title & Game Over) */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 38% 50%, rgba(7, 20, 38, 0.45), rgba(4, 10, 20, 0.82));
+      backdrop-filter: blur(3px);
+      padding: 20px;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .title-card {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(8, 21, 39, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 16px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 40px rgba(14, 165, 233, 0.18);
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      font-size: clamp(32px, 5vw, 46px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+      margin-bottom: 10px;
+      line-height: 1.05;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      color: #c2dff2;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan-bright);
+    }
+
+    .title-cta {
+      width: 100%;
+      max-width: 280px;
+      padding: 13px 24px;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+    }
+
+    .gameover-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .go-stat {
+      background: rgba(14, 34, 58, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .go-stat-num {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    .go-stat-lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Responsive adjustments for editor-pane & mobile viewports */
+    @media (max-width: 920px) {
+      .lab-panel {
+        width: 300px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .scenario-tab {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+    }
+
+    @media (max-width: 760px), (max-height: 460px) {
+      #hud-root {
+        padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .brand-title {
+        display: none;
+      }
+      .top-bar {
+        gap: 6px;
+      }
+      .brand-cluster, .stats-cluster {
+        padding: 4px 8px;
+      }
+      .lab-panel {
+        position: fixed;
+        right: 8px;
+        top: 52px;
+        bottom: 62px;
+        width: min(320px, 86vw);
+        z-index: 20;
+      }
+      .bottom-bar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .valve-control {
+        min-width: 170px;
+      }
+      .icon-btn, .secondary-btn, .purge-btn {
+        min-height: 36px;
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic HUD Overlay -->
+  <div id="hud-root">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster interactive">
+        <span class="brand-title">Flux &amp; Flow Lab</span>
+        <div class="scenario-tabs" role="tablist" aria-label="Lab Scenarios">
+          <button class="scenario-tab active" data-scenario="cone" role="tab">Conical Tank</button>
+          <button class="scenario-tab" data-scenario="ripple" role="tab">Ripples</button>
+          <button class="scenario-tab" data-scenario="ladder" role="tab">Sliding Ladder</button>
+        </div>
+      </div>
+
+      <div class="stats-cluster interactive">
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value" id="hud-streak">0</span>
+        </div>
+        <div class="shields-pill" title="Pipe Integrity">
+          <span class="stat-label">Pipes</span>
+          <span class="shield-pip" id="shield-0"></span>
+          <span class="shield-pip" id="shield-1"></span>
+          <span class="shield-pip" id="shield-2"></span>
+        </div>
+        <button class="icon-btn active" id="btn-toggle-lab" title="Toggle Equation Lab">Lab Panel</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio">SFX On</button>
+      </div>
+    </header>
+
+    <!-- Middle Stage: Alerts & Equation Lab -->
+    <div class="middle-stage">
+      <div class="left-alerts">
+        <div class="clog-alert-banner" id="clog-banner">
+          <div>
+            <div class="clog-alert-title">CRITICAL PIPE CLOG DETECTED</div>
+            <div class="clog-alert-sub">Lower intake valve flow or hit <strong>PURGE CLOG</strong> before pressure hits 100%!</div>
+          </div>
+        </div>
+        <div class="feedback-toast" id="feedback-toast">
+          <div class="feedback-title" id="feedback-title">Prediction Verified</div>
+          <div class="feedback-body" id="feedback-body"></div>
+        </div>
+      </div>
+
+      <aside class="lab-panel interactive" id="lab-panel">
+        <div class="lab-panel-header">
+          <span class="lab-panel-title" id="lab-panel-title">Equation &amp; Prediction Lab</span>
+          <button class="secondary-btn" id="btn-freeze-snap" style="padding: 4px 9px; font-size: 12px;">Freeze Snapshot</button>
+        </div>
+        <div class="lab-panel-body">
+          <div class="snapshot-strip">
+            <div class="snapshot-vals" id="snapshot-vals">
+              Loading telemetry...
+            </div>
+          </div>
+
+          <!-- Step 1 -->
+          <div class="step-card" id="step-1-card">
+            <div class="step-header">
+              <span>1. Geometric Link</span>
+              <span class="step-badge" id="step-1-badge">Select</span>
+            </div>
+            <div class="eq-options" id="step-1-options"></div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-card" id="step-2-card">
+            <div class="step-header">
+              <span>2. Differentiate w.r.t. t</span>
+              <span class="step-badge" id="step-2-badge">Select</span>
+            </div>
+            <div class="eq-options" id="step-2-options"></div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-card" id="step-3-card">
+            <div class="step-header">
+              <span id="step-3-title">3. Predict Instantaneous dh/dt</span>
+              <span class="step-badge" id="step-3-badge">Plug In</span>
+            </div>
+            <div class="predict-row">
+              <input type="number" step="0.01" id="predict-input" class="predict-input" placeholder="0.00" aria-label="Predicted instantaneous rate">
+              <span class="predict-unit" id="predict-unit">m/s</span>
+            </div>
+            <div class="hint-box" id="hint-box"></div>
+            <div class="action-row">
+              <button class="secondary-btn" id="btn-hint">Formula Hint</button>
+              <button class="primary-btn" id="btn-verify">Verify &amp; Unpause</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Valve & Simulation Controls -->
+    <footer class="bottom-bar interactive">
+      <div class="sim-controls">
+        <button class="primary-btn" id="btn-play-pause" style="min-width: 104px; padding: 8px 14px;">Pause</button>
+        <button class="secondary-btn" id="btn-reset">Reset</button>
+      </div>
+
+      <div class="valve-control">
+        <span class="valve-label" id="valve-label">Valve dV/dt</span>
+        <input type="range" id="valve-slider" class="valve-slider" min="0" max="12" step="0.5" value="6">
+        <span class="valve-readout" id="valve-readout">6.0 m³/s</span>
+      </div>
+
+      <div class="hazard-controls">
+        <button class="purge-btn" id="btn-purge">Purge Clog</button>
+        <button class="secondary-btn" id="btn-trigger-clog" title="Trigger a test pipe clog">Test Clog</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="overlay-screen" id="title-overlay">
+    <div class="title-card interactive">
+      <div class="title-eyebrow">Related Rates &amp; Linked-Tank Calculus Sandbox</div>
+      <h1 class="title-main">FLUX &amp; FLOW LAB</h1>
+      <p class="title-desc">
+        Pump water into a translucent conical tank and watch <strong>dh/dt</strong> slow down as the cone widens.
+        Freeze live snapshots to build the link equation, differentiate with respect to time <em>t</em>,
+        predict the instantaneous rate, and relieve sudden pipe clogs before pressure blows!
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Conical Water Tank</span>
+        <span class="title-pill">Expanding Ripples</span>
+        <span class="title-pill">Sliding Ladder</span>
+      </div>
+      <button class="primary-btn title-cta" id="btn-start-lab">Enter Lab</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Pipe Blowout Overlay -->
+  <div class="overlay-screen hidden" id="gameover-overlay">
+    <div class="title-card interactive">
+      <div class="title-eyebrow" style="color: var(--red-bright);">Hydraulic Manifold Blowout</div>
+      <h2 class="title-main" style="font-size: 34px;">PIPES RUPTURED</h2>
+      <p class="title-desc">
+        Critical pressure exceeded manifold tolerance three times. Repair the glass lines and return to the lab!
+      </p>
+      <div class="gameover-stats">
+        <div class="go-stat">
+          <div class="go-stat-num" id="go-score">0</div>
+          <div class="go-stat-lbl">Final Score</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-num" id="go-predictions">0</div>
+          <div class="go-stat-lbl">Predictions</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-num" id="go-clogs">0</div>
+          <div class="go-stat-lbl">Clogs Cleared</div>
+        </div>
+      </div>
+      <button class="primary-btn title-cta" id="btn-restart-lab">Repair &amp; Restart</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

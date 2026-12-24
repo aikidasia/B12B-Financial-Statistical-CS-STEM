@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Euler's Current — Differential Equations &amp; Slope-Field Navigator</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #040d18;
+      --panel-bg: rgba(6, 20, 36, 0.9);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --cyan: #22d3ee;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #facc15;
+      --rose: #ff4d8d;
+      --text-main: #e0f2fe;
+      --text-dim: #7dd3fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay over live animated slope field */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(4, 15, 28, 0.42), rgba(3, 9, 18, 0.82));
+      z-index: 30;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 30px 32px;
+      background: rgba(5, 18, 33, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.52);
+      border-radius: 12px;
+      box-shadow: 0 0 42px rgba(14, 165, 233, 0.22), inset 0 0 24px rgba(34, 211, 238, 0.08);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--emerald);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .title-main {
+      margin: 0 0 8px 0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      letter-spacing: 0.06em;
+      color: #f0f9ff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+      line-height: 1.05;
+    }
+
+    .title-sub {
+      margin: 0 0 20px 0;
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .title-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(14, 116, 144, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 12px 32px;
+      border-radius: 8px;
+      border: 1.5px solid #67e8f9;
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      color: #f0f9ff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.65);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* HUD Container */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      pointer-events: auto;
+      min-height: 44px;
+    }
+
+    .sector-nav-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(14, 116, 144, 0.2);
+      color: #bae6fd;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sector-nav-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .sector-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    #sector-code {
+      font-size: 10px;
+      color: var(--emerald);
+      letter-spacing: 0.14em;
+      font-weight: 700;
+    }
+
+    #sector-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f0f9ff;
+    }
+
+    #sector-eq-badge {
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #sector-eq-badge.locked {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-chip {
+      min-height: 40px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      color: #e0f2fe;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .hud-btn {
+      min-height: 40px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      color: #bae6fd;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .hud-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Right Control Rail (Landscape / Desktop) */
+    .control-rail {
+      position: absolute;
+      top: 66px;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: clamp(268px, 26vw, 320px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .panel-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-header {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      padding-bottom: 5px;
+    }
+
+    /* Equation Match Cards */
+    .eq-choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: rgba(8, 32, 54, 0.85);
+      color: #e0f2fe;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .eq-choice-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(14, 116, 144, 0.28);
+    }
+
+    .eq-choice-btn.correct {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.24);
+    }
+
+    .eq-choice-btn.wrong {
+      border-color: var(--rose);
+      background: rgba(190, 24, 93, 0.22);
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .eq-formula {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f0f9ff;
+    }
+
+    .eq-hint {
+      font-size: 11px;
+      color: #93c5fd;
+    }
+
+    /* Step Size Selector */
+    .step-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .btn-h {
+      min-height: 38px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: rgba(8, 28, 48, 0.85);
+      color: #bae6fd;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-h.active {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: #67e8f9;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.32);
+    }
+
+    /* Action Buttons */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-action {
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(12, 42, 70, 0.88);
+      color: #e0f2fe;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    .btn-action:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-action.step-main {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(8, 145, 178, 0.9), rgba(2, 132, 199, 0.9));
+      border-color: #67e8f9;
+      color: #fff;
+    }
+
+    .btn-action.running {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.25);
+      color: #a7f3d0;
+    }
+
+    .btn-action.reboot {
+      border-color: rgba(251, 146, 60, 0.55);
+      color: #fed7aa;
+    }
+
+    .btn-action.reboot.urgent {
+      border-color: var(--rose);
+      background: rgba(225, 29, 72, 0.34);
+      color: #ffe4e6;
+      animation: pulseUrgent 1s infinite;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 77, 141, 0); }
+      50% { box-shadow: 0 0 18px rgba(255, 77, 141, 0.75); }
+    }
+
+    /* Telemetry Grid */
+    .tel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tel-box {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(3, 14, 26, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+
+    .tel-label {
+      font-size: 9px;
+      color: #7dd3fc;
+      letter-spacing: 0.08em;
+      display: block;
+    }
+
+    .tel-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f0f9ff;
+    }
+
+    .error-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .error-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .error-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 35, 58, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+    }
+
+    .error-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #34d399);
+      transition: width 0.12s ease;
+    }
+
+    .error-bar-fill.warn {
+      background: linear-gradient(90deg, #facc15, #fb923c);
+    }
+
+    .error-bar-fill.danger {
+      background: linear-gradient(90deg, #fb923c, #ff4d8d);
+    }
+
+    /* Plot Banners */
+    #tutorial-banner, #warning-banner {
+      position: absolute;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #tutorial-banner {
+      background: rgba(5, 22, 40, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    #warning-banner {
+      background: rgba(45, 7, 22, 0.92);
+      border: 1px solid rgba(255, 77, 141, 0.8);
+      color: #fecdd3;
+    }
+
+    /* Cleared Sector Card */
+    #cleared-card {
+      position: absolute;
+      transform: translateX(-50%);
+      width: min(460px, 90%);
+      padding: 14px 16px;
+      background: rgba(4, 28, 22, 0.94);
+      border: 1.5px solid #34d399;
+      border-radius: 10px;
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.32);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+
+    #cleared-insight {
+      font-size: 12px;
+      color: #d1fae5;
+      line-height: 1.4;
+    }
+
+    #cleared-stats {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6ee7b7;
+    }
+
+    .cleared-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    /* Modals */
+    #gameover-overlay, #help-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 10, 20, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 40;
+    }
+
+    .modal-box {
+      max-width: 480px;
+      width: 100%;
+      padding: 24px 26px;
+      background: rgba(6, 20, 36, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px 0;
+      font-family: 'Chakra Petch', sans-serif;
+      color: #6ee7b7;
+      font-size: 26px;
+    }
+
+    .modal-box p, .modal-box li {
+      font-size: 12px;
+      color: #bae6fd;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .modal-score {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 40px;
+      color: #fde047;
+      margin: 8px 0;
+    }
+
+    /* Short Landscape Phone Tuning (844x390) */
+    @media (max-height: 460px) {
+      .top-bar { top: 6px; left: 10px; right: 10px; }
+      .top-left { min-height: 38px; padding: 4px 8px; }
+      #sector-title { font-size: 14px; }
+      #sector-eq-badge { font-size: 11px; padding: 3px 7px; }
+      .hud-chip, .hud-btn { min-height: 34px; padding: 4px 8px; font-size: 11px; }
+      .control-rail { top: 52px; bottom: 8px; width: 264px; gap: 6px; }
+      .panel-card { padding: 8px; gap: 6px; }
+      .btn-h { min-height: 32px; font-size: 11px; }
+      .btn-action { min-height: 34px; font-size: 12px; padding: 5px 8px; }
+      .tel-box { padding: 4px 6px; }
+      .tel-val { font-size: 12px; }
+      .title-card { padding: 18px 22px; }
+      .title-pills { margin-bottom: 14px; }
+    }
+
+    /* Narrow Portrait Phone Fallback */
+    @media (max-width: 719px) {
+      .control-rail {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        max-height: 35dvh;
+      }
+      #sector-eq-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Overlay over live animated slope field -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">AP CALCULUS BC // COORDINATE RADAR PLOTTER</div>
+      <h1 class="title-main">EULER'S CURRENT</h1>
+      <p class="title-sub">
+        Deploy oceanographic sensor buoys into differential-equation slope fields, tune Euler's Method step size <strong>h</strong> to conquer drift error, track logistic carrying capacity <strong>K</strong>, and steer clear of toxic pollution plumes.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Slope Fields (dy/dx)</span>
+        <span class="title-pill">Euler's Method</span>
+        <span class="title-pill">Logistic Growth K</span>
+        <span class="title-pill">Sensor Reboot</span>
+      </div>
+      <button id="btn-launch" class="btn-primary" type="button">LAUNCH SURVEY</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <div class="top-bar">
+      <div class="top-left">
+        <button id="btn-prev-sector" class="sector-nav-btn" type="button" aria-label="Previous Sector">&lt;</button>
+        <div class="sector-meta">
+          <span id="sector-code">SECTOR 01 / 06</span>
+          <span id="sector-title">Coastal Drift</span>
+        </div>
+        <button id="btn-next-sector" class="sector-nav-btn" type="button" aria-label="Next Sector">&gt;</button>
+        <span id="sector-eq-badge">dy/dx = ???</span>
+      </div>
+      <div class="top-right">
+        <div id="hud-score" class="hud-chip">SCORE 0</div>
+        <button id="btn-mute" class="hud-btn" type="button">AUDIO: ON</button>
+        <button id="btn-help" class="hud-btn" type="button">GUIDE</button>
+      </div>
+    </div>
+
+    <div id="tutorial-banner" class="hidden"></div>
+    <div id="warning-banner" class="hidden"></div>
+
+    <!-- Right / Bottom Control Rail -->
+    <aside class="control-rail">
+      <!-- Phase 1: Equation Match -->
+      <section id="panel-match" class="panel-card">
+        <div class="panel-header">Match Differential Equation</div>
+        <div id="eq-choices" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </section>
+
+      <!-- Phase 2 & 3: Euler Navigation -->
+      <section id="panel-nav" class="panel-card hidden">
+        <div class="panel-header">Euler Step Size (h)</div>
+        <div class="step-row">
+          <button class="btn-h" data-h="1" type="button">1.0</button>
+          <button class="btn-h" data-h="0.5" type="button">0.5</button>
+          <button class="btn-h" data-h="0.25" type="button">0.25</button>
+          <button class="btn-h" data-h="0.1" type="button">0.1</button>
+        </div>
+
+        <div class="action-grid">
+          <button id="btn-step" class="btn-action step-main" type="button">STEP (+h) [SPACE]</button>
+          <button id="btn-autorun" class="btn-action" type="button">AUTO-RUN [A]</button>
+          <button id="btn-reboot" class="btn-action reboot" type="button">REBOOT [R]</button>
+          <button id="btn-clear" class="btn-action" type="button" style="grid-column: 1 / -1;">CLEAR BUOY [C]</button>
+        </div>
+      </section>
+
+      <!-- Live Telemetry -->
+      <section class="panel-card">
+        <div class="panel-header">Buoy Telemetry</div>
+        <div class="tel-grid">
+          <div class="tel-box">
+            <span class="tel-label">POSITION (x, y)</span>
+            <span id="tel-pos" class="tel-val">( — , — )</span>
+          </div>
+          <div class="tel-box">
+            <span class="tel-label">SLOPE dy/dx</span>
+            <span id="tel-slope" class="tel-val">—</span>
+          </div>
+          <div class="tel-box">
+            <span class="tel-label">STEP SIZE h</span>
+            <span id="tel-h" class="tel-val">1.00</span>
+          </div>
+          <div class="tel-box">
+            <span class="tel-label">TOLERANCE ε</span>
+            <span id="tel-tol" class="tel-val">≤ 0.55</span>
+          </div>
+        </div>
+        <div class="error-meter">
+          <div class="error-row">
+            <span style="color:#7dd3fc;">DRIFT ERROR |Δy|</span>
+            <span id="tel-error" style="font-weight:700;">0.000</span>
+          </div>
+          <div class="error-track">
+            <div id="error-bar-fill" class="error-bar-fill"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Cleared Sector Banner -->
+    <div id="cleared-card" class="hidden">
+      <div id="cleared-stats"></div>
+      <div id="cleared-insight"></div>
+      <div class="cleared-actions">
+        <button id="btn-replay-sector" class="hud-btn" type="button">REPLAY</button>
+        <button id="btn-next-mission" class="btn-primary" style="min-height:38px;padding:8px 20px;font-size:14px;" type="button">NEXT SECTOR →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete Overlay -->
+  <div id="gameover-overlay" class="hidden">
+    <div class="modal-box">
+      <h2>SURVEY COMPLETE</h2>
+      <div class="modal-score" id="final-score">0</div>
+      <p id="final-summary" style="text-align:center;margin-bottom:18px;"></p>
+      <button id="btn-play-again" class="btn-primary" type="button">NEW EXPEDITION</button>
+    </div>
+  </div>
+
+  <!-- Quick Field Guide Modal -->
+  <div id="help-modal" class="hidden">
+    <div class="modal-box">
+      <h2>FIELD GUIDE</h2>
+      <ul>
+        <li><strong>Slope Field:</strong> Each glowing arrow shows the instantaneous rate of change <code>dy/dx</code> at <code>(x, y)</code>.</li>
+        <li><strong>Euler's Method:</strong> Steps forward via <code>yₙ₊₁ = yₙ + h · f(xₙ, yₙ)</code>. Smaller <code>h</code> reduces drift error against the dashed exact solution curve.</li>
+        <li><strong>Logistic Growth:</strong> Populations follow <code>dy/dx = r·y(1 - y/K)</code> and level off at carrying capacity <code>K</code>.</li>
+        <li><strong>Toxic Plumes &amp; Reboot:</strong> Magenta hazard plumes warp local slopes and spike error. Press <strong>REBOOT [R]</strong> to snap to the nearest clean anchor and tighten <code>h</code>.</li>
+      </ul>
+      <button id="btn-close-help" class="btn-primary" style="margin-top:12px;" type="button">RESUME</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

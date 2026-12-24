@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>ClearWater Protocol</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="canvas-container"></div>
+
+    <!-- Top Telemetry Bar (visible during gameplay) -->
+    <header id="hud-top" class="hud-layer hidden" aria-label="Plant Telemetry">
+      <div class="hud-group hud-stats">
+        <div class="stat-pill" title="Municipal Funding">
+          <span class="stat-label">FUNDING</span>
+          <span id="hud-funding" class="stat-value accent-emerald">$0</span>
+        </div>
+        <div class="stat-pill" title="Purified Water Released">
+          <span class="stat-label">TREATED</span>
+          <span id="hud-treated" class="stat-value accent-cyan">0 kL</span>
+        </div>
+        <div class="stat-pill" title="Current Storm Wave">
+          <span class="stat-label">WAVE</span>
+          <span id="hud-wave" class="stat-value">1</span>
+        </div>
+        <div class="stat-pill" title="Compliance Streak">
+          <span class="stat-label">STREAK</span>
+          <span id="hud-streak" class="stat-value accent-amber">0×</span>
+        </div>
+        <div class="stat-pill" title="Compliance Permits Remaining">
+          <span class="stat-label">PERMITS</span>
+          <span id="hud-permits" class="stat-value">●●●</span>
+        </div>
+      </div>
+
+      <div id="hud-objective" class="objective-banner">
+        <span class="obj-dot"></span>
+        <span id="hud-objective-text">Click a flashing basin to inspect &amp; treat water</span>
+      </div>
+
+      <div class="hud-group hud-controls">
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause / Resume Simulation">
+          <span id="btn-pause-label">PAUSE</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">
+          <span id="btn-mute-label">SFX ON</span>
+        </button>
+        <button id="btn-help" class="icon-btn" type="button" title="Protocol Manual">?</button>
+      </div>
+    </header>
+
+    <!-- Surge Alert Banner -->
+    <div id="surge-banner" class="surge-banner hidden" role="status">
+      <span class="surge-pulse"></span>
+      <span id="surge-text">STORM SURGE DETECTED — DIVERT TO BUFFER TANK</span>
+    </div>
+
+    <!-- Bottom Live Sensor Gauge Bar -->
+    <footer id="hud-bottom" class="hud-layer hidden" aria-label="Water Quality Sensors">
+      <div class="sensor-strip">
+        <button class="sensor-card" data-stage="coagulation" type="button">
+          <div class="sensor-head">
+            <span class="sensor-name">TURBIDITY</span>
+            <span id="gauge-turb-status" class="status-tag tag-warn">HIGH</span>
+          </div>
+          <div id="gauge-turb-val" class="sensor-val">18.4 NTU</div>
+          <div class="sensor-bar"><div id="gauge-turb-fill" class="sensor-fill"></div></div>
+          <div class="sensor-spec">SAFE ≤ 1.0 NTU</div>
+        </button>
+
+        <button class="sensor-card" data-stage="ph" type="button">
+          <div class="sensor-head">
+            <span class="sensor-name">pH LEVEL</span>
+            <span id="gauge-ph-status" class="status-tag tag-warn">ACID</span>
+          </div>
+          <div id="gauge-ph-val" class="sensor-val">5.20 pH</div>
+          <div class="sensor-bar ph-bar"><div id="gauge-ph-marker" class="ph-marker"></div></div>
+          <div class="sensor-spec">SAFE 6.5 – 8.5</div>
+        </button>
+
+        <button class="sensor-card" data-stage="chlorination" type="button">
+          <div class="sensor-head">
+            <span class="sensor-name">DISSOLVED O₂</span>
+            <span id="gauge-do-status" class="status-tag tag-warn">LOW</span>
+          </div>
+          <div id="gauge-do-val" class="sensor-val">3.8 mg/L</div>
+          <div class="sensor-bar"><div id="gauge-do-fill" class="sensor-fill"></div></div>
+          <div class="sensor-spec">SAFE ≥ 6.5 mg/L</div>
+        </button>
+
+        <button class="sensor-card" data-stage="chlorination" type="button">
+          <div class="sensor-head">
+            <span class="sensor-name">Cl₂ RESIDUAL</span>
+            <span id="gauge-cl-status" class="status-tag tag-warn">LOW</span>
+          </div>
+          <div id="gauge-cl-val" class="sensor-val">0.00 mg/L</div>
+          <div class="sensor-bar"><div id="gauge-cl-fill" class="sensor-fill"></div></div>
+          <div class="sensor-spec">SAFE 0.5 – 2.0</div>
+        </button>
+
+        <button id="btn-quick-release" class="release-cta" type="button">
+          <span class="release-cta-top">GRID VALVE</span>
+          <span id="btn-quick-release-sub" class="release-cta-sub">TREAT FIRST</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Interactive Lab Mixer & Calculation Panel (Right Drawer) -->
+    <aside id="lab-panel" class="lab-panel hidden" aria-label="Lab Mixer and Dosing Panel">
+      <div class="lab-header">
+        <div>
+          <div id="lab-stage-tag" class="lab-tag">STAGE 02</div>
+          <h2 id="lab-title" class="lab-title">Coagulation Basin</h2>
+        </div>
+        <button id="btn-lab-close" class="close-btn" type="button" aria-label="Close Lab Panel">✕</button>
+      </div>
+      <div id="lab-body" class="lab-body"></div>
+    </aside>
+
+    <!-- Toast Feedback -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Title Screen Overlay (over live animated schematic plant) -->
+    <section id="title-overlay" class="modal-backdrop">
+      <div class="title-card">
+        <div class="title-badge">MUNICIPAL WATER RECLAMATION // SCHEMATIC OPS</div>
+        <h1 class="game-title">CLEARWATER<br><span class="title-accent">PROTOCOL</span></h1>
+        <p class="title-desc">
+          Operate a 6-stage environmental chemistry plant. Calculate exact reagent volumes with
+          <strong>M₁V₁ = M₂V₂</strong>, run pH drop-test titrations, backwash hollow-fiber membranes,
+          and divert storm surges to release safe drinking water.
+        </p>
+        <div class="title-specs">
+          <div class="spec-chip"><span>TURB</span> ≤ 1.0 NTU</div>
+          <div class="spec-chip"><span>pH</span> 6.5 – 8.5</div>
+          <div class="spec-chip"><span>DO</span> ≥ 6.5 mg/L</div>
+          <div class="spec-chip"><span>Cl₂</span> 0.5 – 2.0 mg/L</div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn" type="button">INITIALIZE PLANT</button>
+        </div>
+        <div id="title-best" class="title-best">BEST FUNDING: $0 // BEST VOLUME: 0 kL</div>
+      </div>
+    </section>
+
+    <!-- How-To-Play Protocol Manual Modal -->
+    <section id="help-overlay" class="modal-backdrop hidden">
+      <div class="manual-card">
+        <div class="lab-header">
+          <div>
+            <div class="lab-tag">OPERATOR FIELD MANUAL</div>
+            <h2 class="lab-title">ClearWater Protocol Guide</h2>
+          </div>
+          <button id="btn-help-close" class="close-btn" type="button" aria-label="Close Manual">✕</button>
+        </div>
+        <div class="manual-grid">
+          <div class="manual-step">
+            <div class="step-num">01</div>
+            <div>
+              <h3>Intake &amp; Surge Buffer</h3>
+              <p>During Storm Surges, toggle the <strong>Diversion Valve</strong> to route overflow into the Buffer Tank before basins hit 100%.</p>
+            </div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num">02</div>
+            <div>
+              <h3>Coagulation (M₁V₁ = M₂V₂)</h3>
+              <p>Solve <strong>V₁ = (M₂ × V₂) ÷ M₁</strong> to dose Alum stock into the basin and settle suspended turbidity.</p>
+            </div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num">03</div>
+            <div>
+              <h3>Microfiltration Rack</h3>
+              <p>Hollow-fiber cartridges polish turbidity below 1.0 NTU. Run <strong>Backwash</strong> when membrane fouling climbs.</p>
+            </div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num">04</div>
+            <div>
+              <h3>pH Titration &amp; Neutralization</h3>
+              <p>Add titrant drops until the indicator flask turns <strong>Neutral Green</strong>, then apply the matching bulk volume.</p>
+            </div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num">05</div>
+            <div>
+              <h3>Aeration &amp; Chlorination</h3>
+              <p>Switch on <strong>Aeration</strong> to raise Dissolved O₂ (≥ 6.5 mg/L) and dose NaOCl to reach 0.5–2.0 mg/L Cl₂.</p>
+            </div>
+          </div>
+          <div class="manual-step">
+            <div class="step-num">06</div>
+            <div>
+              <h3>Municipal Grid Release</h3>
+              <p>When all 4 bottom sensor gauges turn <strong>GREEN</strong>, open the Grid Release Valve to earn funding bonuses!</p>
+            </div>
+          </div>
+        </div>
+        <div class="manual-footer">
+          <button id="btn-help-ok" class="primary-btn" type="button">RESUME OPERATIONS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Shift Report Overlay -->
+    <section id="gameover-overlay" class="modal-backdrop hidden">
+      <div class="title-card gameover-card">
+        <div class="title-badge badge-danger">COMPLIANCE SHUTDOWN</div>
+        <h2 class="gameover-title">PLANT OFFLINE</h2>
+        <p id="gameover-reason" class="title-desc">Compliance permits exhausted due to out-of-spec discharge.</p>
+        <div class="report-grid">
+          <div class="report-box">
+            <span class="stat-label">TOTAL FUNDING</span>
+            <span id="go-funding" class="report-val accent-emerald">$0</span>
+          </div>
+          <div class="report-box">
+            <span class="stat-label">WATER TREATED</span>
+            <span id="go-treated" class="report-val accent-cyan">0 kL</span>
+          </div>
+          <div class="report-box">
+            <span class="stat-label">WAVES CLEARED</span>
+            <span id="go-waves" class="report-val">0</span>
+          </div>
+          <div class="report-box">
+            <span class="stat-label">BEST STREAK</span>
+            <span id="go-streak" class="report-val accent-amber">0×</span>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-restart" class="primary-btn" type="button">RESTART SHIFT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

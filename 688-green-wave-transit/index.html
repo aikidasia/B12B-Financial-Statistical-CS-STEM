@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Green Wave Transit</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-slate: #0a101b;
+      --panel-bg: rgba(13, 21, 35, 0.9);
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --accent-emerald: #10b981;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-slate);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* UI Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sector-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .sector-tag {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .sector-name {
+      font-size: 15px;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 88px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .metric-val.good { color: var(--accent-emerald); }
+    .metric-val.warn { color: var(--accent-amber); }
+    .metric-val.danger { color: var(--accent-red); }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 132px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #38bdf8);
+      transition: width 0.15s linear;
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 34, 56, 0.96);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+    }
+
+    /* Alert Banner */
+    #alert-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(239, 68, 68, 0.85);
+      color: #fecaca;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+      animation: pulseAlert 0.9s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { opacity: 0.78; transform: scale(0.99); }
+      to { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* Bottom Controls Area */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    /* Quick-Select Junction & Bus Lane Dock */
+    #quick-dock {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 520px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dock-title {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .chip-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .chip-btn.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .chip-btn.brt-on {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--accent-emerald);
+      color: #a7f3d0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      flex-shrink: 0;
+    }
+
+    .status-dot.warn { background: var(--accent-amber); }
+    .status-dot.danger { background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red); }
+
+    /* Engineering Inspector Panel */
+    #inspector-panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 12px;
+      padding: 10px 13px;
+      width: 344px;
+      max-width: 100%;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 6px;
+    }
+
+    .insp-title {
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .status-badge.warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .status-badge.danger {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.75);
+    }
+
+    .insp-stats {
+      display: grid;
+      grid-template-columns: 0.85fr 0.95fr 1.2fr;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .insp-stat-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .insp-stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .insp-stat-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      font-size: 13px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+
+    .hint-line {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      border-left: 3px solid var(--accent-emerald);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+      font-family: var(--font-display);
+      font-size: 12px;
+      min-height: 38px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s ease;
+    }
+
+    .mode-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Fullscreen Overlays (Title, Sector Clear, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(10, 16, 27, 0.58) 0%, rgba(7, 11, 20, 0.86) 100%);
+      z-index: 25;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: rgba(12, 20, 34, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 28px 30px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(16, 185, 129, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--accent-emerald);
+      text-transform: uppercase;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 46px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .title-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+
+    .feature-box {
+      background: rgba(20, 32, 52, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .feature-box strong {
+      display: block;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      margin-bottom: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    .feature-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: system-ui, sans-serif;
+      line-height: 1.3;
+    }
+
+    .primary-cta {
+      background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+      border: none;
+      border-radius: 10px;
+      color: #06101a;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 14px 24px;
+      min-height: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.98);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .result-cell {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .result-cell .metric-label {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .result-cell .metric-val {
+      font-size: 18px;
+    }
+
+    /* Compact responsive layout for editor pane & mobile landscape */
+    @media (max-width: 920px), (max-height: 500px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .metric {
+        min-width: 64px;
+      }
+      .metric-val {
+        font-size: 13px;
+      }
+      .sector-name {
+        font-size: 12px;
+      }
+      .progress-wrap {
+        min-width: 88px;
+      }
+      .icon-btn {
+        min-height: 34px;
+        min-width: 36px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      #inspector-panel {
+        width: 268px;
+        padding: 7px 9px;
+        gap: 4px;
+        max-height: calc(100dvh - 68px);
+        overflow-y: auto;
+      }
+      .insp-header {
+        padding-bottom: 4px;
+      }
+      .insp-title {
+        font-size: 13px;
+      }
+      .insp-stats {
+        padding: 4px 6px;
+      }
+      .insp-stat-val {
+        font-size: 11px;
+      }
+      .control-head {
+        font-size: 11px;
+      }
+      .control-val {
+        font-size: 11px;
+      }
+      .mode-btn {
+        min-height: 28px;
+        font-size: 11px;
+        padding: 3px 4px;
+      }
+      .step-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+      .hint-line {
+        display: none;
+      }
+      #quick-dock {
+        padding: 5px 7px;
+        gap: 4px;
+      }
+      .chip-btn {
+        font-size: 11px;
+        padding: 3px 7px;
+        min-height: 28px;
+      }
+      .modal-card {
+        padding: 16px 18px;
+        gap: 10px;
+      }
+      .feature-grid {
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-plate pointer-auto">
+          <div class="sector-pill">
+            <span class="sector-tag" id="hud-sector-tag">SECTOR 1 / 4</span>
+            <span class="sector-name" id="hud-sector-name">Midtown Spine</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">People / Hr</span>
+            <span class="metric-val" id="hud-pph">0</span>
+            <span class="metric-sub" id="hud-pph-target">Goal 3,600</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Pax / Lane·Min</span>
+            <span class="metric-val" id="hud-plm">0.0</span>
+            <span class="metric-sub" id="hud-bus-share">Bus 0%</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Transit Rating</span>
+            <span class="metric-val good" id="hud-rating">85%</span>
+            <span class="metric-sub" id="hud-rating-target">Min 75%</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="control-head">
+              <span class="metric-label">Stabilize Flow</span>
+              <span class="metric-sub" id="hud-progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="hud-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group pointer-auto">
+        <button class="icon-btn" id="btn-speed" title="Toggle Simulation Speed">1×</button>
+        <button class="icon-btn" id="btn-pause" title="Pause / Resume">PAUSE</button>
+        <button class="icon-btn" id="btn-mute" title="Mute / Unmute Audio">SFX ON</button>
+        <button class="icon-btn" id="btn-reset" title="Reset Sector">RESET</button>
+      </div>
+    </div>
+
+    <!-- Gridlock Alert Banner -->
+    <div id="alert-banner" class="hidden">
+      GRIDLOCK DETECTED — CLEAR BOTTLENECK JUNCTION
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="hud-bottom" class="hidden">
+      <div id="quick-dock" class="pointer-auto">
+        <div class="dock-row" id="dock-junctions"></div>
+        <div class="dock-row" id="dock-segments"></div>
+      </div>
+
+      <div id="inspector-panel" class="pointer-auto">
+        <div class="insp-header">
+          <span class="insp-title" id="insp-title">J1 · Central &amp; 1st</span>
+          <span class="status-badge" id="insp-status">FLOWING</span>
+        </div>
+
+        <div class="insp-stats">
+          <div class="insp-stat-cell">
+            <span class="insp-stat-label">Queue</span>
+            <span class="insp-stat-val" id="insp-queue">0 / 10</span>
+          </div>
+          <div class="insp-stat-cell">
+            <span class="insp-stat-label">Pax/Ln·Min</span>
+            <span class="insp-stat-val" id="insp-plm">0.0</span>
+          </div>
+          <div class="insp-stat-cell">
+            <span class="insp-stat-label">Budget</span>
+            <span class="insp-stat-val" id="insp-budget">2 BRT · 1 RDB</span>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="control-head">
+            <span>Junction Configuration</span>
+            <span class="control-val" id="insp-mode-label">Signalized</span>
+          </div>
+          <div class="mode-row">
+            <button class="mode-btn active" id="btn-mode-signal">Signal</button>
+            <button class="mode-btn" id="btn-mode-rdb1">Roundabout</button>
+            <button class="mode-btn" id="btn-mode-rdb2">Turbo RDB</button>
+          </div>
+        </div>
+
+        <div id="signal-controls">
+          <div class="control-block">
+            <div class="control-head">
+              <span>Green Wave Offset</span>
+              <span class="control-val" id="val-offset">0s / 12s</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" id="btn-offset-dec" aria-label="Decrease Offset">−</button>
+              <input type="range" id="slider-offset" min="0" max="11" step="1" value="0">
+              <button class="step-btn" id="btn-offset-inc" aria-label="Increase Offset">+</button>
+            </div>
+            <div class="hint-line" id="hint-wave">Wave Sync: Set offset = upstream + 4s</div>
+          </div>
+
+          <div class="control-block" style="margin-top: 6px;">
+            <div class="control-head">
+              <span>E-W Green Phase Split</span>
+              <span class="control-val" id="val-split">55% E-W / 45% N-S</span>
+            </div>
+            <div class="slider-row">
+              <button class="step-btn" id="btn-split-dec" aria-label="Decrease Split">−</button>
+              <input type="range" id="slider-split" min="30" max="75" step="5" value="55">
+              <button class="step-btn" id="btn-split-inc" aria-label="Increase Split">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="roundabout-info" class="hidden">
+          <div class="hint-line" id="hint-roundabout">
+            Roundabout active: Continuous cross-flow eliminates red-light stops. Upgrade to Turbo for high surge capacity.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <span class="title-kicker">Urban Transit &amp; Queuing Lab</span>
+      <h1 class="title-main">GREEN WAVE TRANSIT</h1>
+      <p class="title-desc">
+        Rush-hour gridlock is choking downtown. Optimize signal offsets, activate dedicated bus lanes, and upgrade roundabout capacities to maximize <strong>people moved per hour</strong>.
+      </p>
+      <div class="feature-grid">
+        <div class="feature-box">
+          <strong>GREEN WAVES</strong>
+          <span>Sync signal offsets so platoons hit consecutive green lights.</span>
+        </div>
+        <div class="feature-box">
+          <strong>BUS PRIORITY</strong>
+          <span>Buses carry 35 pax. Dedicated BRT lanes bypass car queues.</span>
+        </div>
+        <div class="feature-box">
+          <strong>ROUNDABOUTS</strong>
+          <span>Convert choked 4-way junctions to continuous flow.</span>
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-start" disabled>INITIALIZING CORRIDOR...</button>
+    </div>
+  </div>
+
+  <!-- Sector Clear Modal -->
+  <div id="clear-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="title-kicker" id="clear-kicker">SECTOR OPTIMIZED</span>
+      <h2 class="title-main" style="font-size: 32px;" id="clear-title">BOTTLENECK CLEARED</h2>
+      <p class="title-desc" id="clear-desc">
+        Commuter throughput stabilized above target. A new chaotic four-way junction layout is ready for redesign.
+      </p>
+      <div class="result-grid">
+        <div class="result-cell">
+          <span class="metric-label">Peak PPH</span>
+          <span class="metric-val good" id="clear-pph">0</span>
+        </div>
+        <div class="result-cell">
+          <span class="metric-label">Pax / Ln·Min</span>
+          <span class="metric-val" id="clear-plm">0.0</span>
+        </div>
+        <div class="result-cell">
+          <span class="metric-label">Transit Rating</span>
+          <span class="metric-val good" id="clear-rating">90%</span>
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-next-sector">UNLOCK NEXT SECTOR</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Gridlock Collapse Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="border-color: rgba(239, 68, 68, 0.65);">
+      <span class="title-kicker" style="color: #f87171;">CORRIDOR COLLAPSE</span>
+      <h2 class="title-main" style="font-size: 32px; color: #fecaca;">TOTAL GRIDLOCK</h2>
+      <p class="title-desc" id="gameover-desc">
+        Unresolved intersection queues halted downtown traffic and collapsed the city's transit rating.
+      </p>
+      <div class="result-grid">
+        <div class="result-cell">
+          <span class="metric-label">Peak PPH</span>
+          <span class="metric-val" id="go-pph">0</span>
+        </div>
+        <div class="result-cell">
+          <span class="metric-label">Bottleneck</span>
+          <span class="metric-val danger" id="go-bottleneck">J2</span>
+        </div>
+        <div class="result-cell">
+          <span class="metric-label">Transit Rating</span>
+          <span class="metric-val danger">0%</span>
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-retry">RETRY SECTOR</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

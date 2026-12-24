@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Terrace Telemetry — Precision Agriculture IoT Farm</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(24, 34, 28, 0.88);
+      --bg-panel-solid: #1a261f;
+      --bg-card: rgba(36, 51, 42, 0.9);
+      --border-warm: rgba(212, 182, 118, 0.38);
+      --border-teal: rgba(74, 214, 184, 0.55);
+      --text-main: #f6f1e3;
+      --text-muted: #bfd0c3;
+      --accent-gold: #f0be59;
+      --accent-teal: #4ad6b8;
+      --accent-green: #6ad97b;
+      --accent-blue: #58b8f5;
+      --accent-amber: #f59e42;
+      --accent-red: #f25f5c;
+      --font-ui: 'Varela Round', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1d2b21;
+      font-family: var(--font-ui);
+      color: var(--text-main);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 32, 24, 0.32), rgba(14, 22, 17, 0.78));
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: linear-gradient(160deg, rgba(26, 40, 31, 0.94), rgba(18, 28, 22, 0.95));
+      border: 2px solid var(--border-warm);
+      border-radius: 20px;
+      padding: 28px 34px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+      background: rgba(74, 214, 184, 0.14);
+      border: 1px solid rgba(74, 214, 184, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      color: #fff6df;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-subtitle {
+      margin: 0 0 16px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(212, 182, 118, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #e4eadf;
+    }
+
+    .pillar strong {
+      display: block;
+      color: var(--accent-gold);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .best-record {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-teal);
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      color: #132218;
+      background: linear-gradient(180deg, #f6cc68, #df9f32);
+      border: 1px solid #ffe49e;
+      border-radius: 12px;
+      padding: 12px 26px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(223, 159, 50, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Top HUD Bar */
+    #hud-top-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .season-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(240, 190, 89, 0.14);
+      border: 1px solid rgba(240, 190, 89, 0.42);
+      border-radius: 10px;
+      padding: 4px 10px;
+    }
+
+    .season-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .season-day {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fff6df;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      padding: 2px 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-val.teal { color: var(--accent-teal); }
+    .stat-val.blue { color: var(--accent-blue); }
+    .stat-val.gold { color: var(--accent-gold); }
+    .stat-val.warn { color: var(--accent-amber); }
+    .stat-val.danger { color: var(--accent-red); }
+
+    .btn-tank {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e9f9ff;
+      background: linear-gradient(180deg, #27739e, #1a5275);
+      border: 1px solid rgba(114, 211, 255, 0.55);
+      border-radius: 9px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-tank:hover { filter: brightness(1.12); }
+    .btn-tank:active { transform: scale(0.97); }
+    .btn-tank.urgent {
+      background: linear-gradient(180deg, #d95b38, #a6371c);
+      border-color: #ffb09c;
+      animation: pulseUrgent 1s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { box-shadow: 0 0 0 0 rgba(242, 95, 92, 0.45); }
+      to { box-shadow: 0 0 14px 3px rgba(242, 95, 92, 0.75); }
+    }
+
+    .btn-icon {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      padding: 6px 10px;
+      min-height: 36px;
+      min-width: 38px;
+      cursor: pointer;
+    }
+
+    .btn-icon:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Forecast Banner */
+    #hud-forecast {
+      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(22, 33, 27, 0.86);
+      border: 1px solid rgba(74, 214, 184, 0.35);
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-size: 13px;
+      color: #e9f5ee;
+      max-width: min(640px, 64vw);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    #hud-forecast.drought-alert {
+      background: rgba(112, 28, 22, 0.94);
+      border-color: #ff8b7b;
+      color: #fff2ee;
+      font-weight: 700;
+    }
+
+    /* Middle Row: Spacer + Right Terrace Telemetry Panel */
+    #hud-mid {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: 0;
+      padding: 6px 0;
+    }
+
+    #terrace-panel {
+      width: 318px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
+    }
+
+    .panel-title-wrap {
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff6df;
+      margin: 0;
+    }
+
+    .panel-sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-teal);
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+    /* Telemetry Meters */
+    .meter-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .meter-row strong {
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.18s ease, background 0.18s ease;
+    }
+
+    .meter-opt {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 2px dashed rgba(255, 255, 255, 0.75);
+      border-right: 2px dashed rgba(255, 255, 255, 0.75);
+      background: rgba(106, 217, 123, 0.16);
+      pointer-events: none;
+    }
+
+    .wilt-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd7d4;
+      background: rgba(242, 95, 92, 0.25);
+      border: 1px solid rgba(242, 95, 92, 0.6);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    /* Crop Selector */
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .crop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .crop-btn {
+      font-family: var(--font-ui);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 6px 4px;
+      min-height: 52px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .crop-btn .crop-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .crop-btn .crop-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .crop-btn.active {
+      background: rgba(74, 214, 184, 0.2);
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 1px rgba(74, 214, 184, 0.45);
+    }
+
+    .crop-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    /* Sliders */
+    .control-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+
+    .control-top strong {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent-blue);
+    }
+
+    .formula-line {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-teal);
+      background: rgba(74, 214, 184, 0.1);
+      border-radius: 6px;
+      padding: 3px 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #4ad6b8;
+      cursor: pointer;
+      height: 22px;
+      margin: 0;
+    }
+
+    .drip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .drip-info {
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .drip-info span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .btn-drip {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(74, 214, 184, 0.55);
+      background: rgba(74, 214, 184, 0.18);
+      color: #dffef7;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-drip.installed {
+      background: rgba(106, 217, 123, 0.24);
+      border-color: var(--accent-green);
+      color: #e4ffe8;
+      cursor: default;
+    }
+
+    .btn-drip:disabled:not(.installed) {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Bottom Action Bar */
+    #hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hint-pill {
+      background: rgba(20, 30, 24, 0.84);
+      border: 1px solid rgba(212, 182, 118, 0.3);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: #e7efe9;
+      max-width: min(560px, 60vw);
+    }
+
+    .action-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10, 18, 13, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: linear-gradient(165deg, #1d2c23, #15211a);
+      border: 2px solid var(--border-warm);
+      border-radius: 18px;
+      padding: 22px 26px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      color: #fff6df;
+    }
+
+    .modal-sub {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .report-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .report-item .r-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .report-item .r-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .grade-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(74, 214, 184, 0.12);
+      border: 1px solid rgba(74, 214, 184, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .grade-letter {
+      font-family: var(--font-mono);
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      line-height: 1;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .modal-notes {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #dce9df;
+      background: rgba(0, 0, 0, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Compact Landscape Phone & Editor Pane Refinements */
+    @media (max-width: 900px) {
+      #terrace-panel {
+        width: 274px;
+        padding: 9px 10px;
+        gap: 7px;
+      }
+      .stat-chip { padding: 1px 5px; }
+      .stat-val { font-size: 12px; }
+      .season-title { font-size: 12px; }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root { padding: 5px 8px; }
+      #hud-top { padding: 4px 8px; gap: 5px; }
+      #hud-forecast { font-size: 11px; padding: 3px 8px; }
+      #hud-mid { align-items: stretch; padding: 4px 0; }
+      #terrace-panel { width: 266px; padding: 6px 9px; gap: 5px; }
+      .panel-header { position: sticky; top: -6px; background: var(--bg-panel-solid); z-index: 2; padding: 4px 0 6px; margin: -4px 0 0; }
+      .panel-title { font-size: 14px; }
+      .control-box { padding: 5px 8px; gap: 3px; }
+      .drip-row { padding: 5px 8px; }
+      .crop-btn { min-height: 40px; padding: 3px 2px; }
+      .hint-pill { font-size: 11px; padding: 4px 8px; }
+      .btn-primary { min-height: 38px; padding: 6px 16px; font-size: 13px; }
+      .title-card { padding: 14px 18px; }
+      .title-pillars { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Precision Agriculture · IoT Telemetry Sim</div>
+      <h1>Terrace Telemetry</h1>
+      <p class="title-subtitle">
+        Manage 5 terraced Southeast Asian plots across 4 harvest seasons. Balance area-scaled irrigation, nitrogen-fixing legumes, and emergency groundwater to beat severe drought.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <strong>Area Scaling</strong>
+          Set m³/ha per terrace to match hectare size without waste.
+        </div>
+        <div class="pillar">
+          <strong>Nitrogen Cycle</strong>
+          Rotate Mung Legumes (+N) to cut synthetic runoff.
+        </div>
+        <div class="pillar">
+          <strong>Drought Defense</strong>
+          Prevent wilting—permanent yield loss hits dry plots!
+        </div>
+      </div>
+      <div id="title-best" class="best-record hidden"></div>
+      <button id="btn-start" class="btn-primary interactive">Start Season 1</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div id="hud-top-wrap">
+      <div id="hud-top" class="interactive">
+        <div class="hud-group">
+          <div class="season-pill">
+            <span id="hud-season-name" class="season-title">S1/4 · Monsoon Rains</span>
+            <span id="hud-day" class="season-day">PLAN</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Canal Water</span>
+            <span id="hud-canal" class="stat-val blue">900 m³</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Backup Tank</span>
+            <span id="hud-tank" class="stat-val teal">600 m³</span>
+          </div>
+          <button id="btn-tap-tank" class="btn-tank" title="Pump +100 m³ from Emergency Groundwater Tank (steep sustainability cost)">
+            +100 m³ Tank
+          </button>
+        </div>
+
+        <div class="hud-group">
+          <div class="stat-chip">
+            <span class="stat-label">Yield</span>
+            <span id="hud-yield" class="stat-val gold">0.0 t</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Runoff</span>
+            <span id="hud-runoff" class="stat-val">0 kg</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Sustain.</span>
+            <span id="hud-score" class="stat-val teal">85/100</span>
+          </div>
+          <button id="btn-mute" class="btn-icon" aria-label="Toggle Sound">SFX</button>
+        </div>
+      </div>
+
+      <div id="hud-forecast">
+        <span id="forecast-icon">🌧️</span>
+        <span id="forecast-text">Forecast: Heavy monsoon rain. Keep m³/ha low to avoid fertilizer runoff!</span>
+      </div>
+    </div>
+
+    <div id="hud-mid">
+      <aside id="terrace-panel" class="interactive" aria-label="Terrace Telemetry Controls">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 id="tp-name" class="panel-title">Central Paddy</h2>
+            <div id="tp-meta" class="panel-sub">2.5 ha · Sensor #3</div>
+          </div>
+          <div class="nav-btns">
+            <button id="btn-prev-terrace" class="nav-btn" aria-label="Previous Terrace">&lt;</button>
+            <button id="btn-next-terrace" class="nav-btn" aria-label="Next Terrace">&gt;</button>
+          </div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span>Soil Moisture (IoT)</span>
+            <strong id="tp-moisture-val">68%</strong>
+          </div>
+          <div class="meter-track">
+            <div id="tp-moisture-opt" class="meter-opt" style="left:65%;width:20%;"></div>
+            <div id="tp-moisture-bar" class="meter-fill" style="width:68%;background:#4ad6b8;"></div>
+          </div>
+          <div class="meter-row" style="font-size:10px;">
+            <span id="tp-moisture-hint">Optimal: 65–85% · Wilt &lt; 22%</span>
+            <span id="tp-status-tag" style="color:#6ad97b;font-weight:700;">OPTIMAL</span>
+          </div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span>Soil Nitrogen (N)</span>
+            <strong id="tp-nitrogen-val">70 kg/ha</strong>
+          </div>
+          <div class="meter-track">
+            <div id="tp-nitrogen-bar" class="meter-fill" style="width:70%;background:#6ad97b;"></div>
+          </div>
+        </div>
+
+        <div id="tp-wilt-badge" class="wilt-badge hidden">
+          WILT DAMAGE: -25% Permanent Yield Cap
+        </div>
+
+        <div>
+          <div class="section-label">Crop Rotation</div>
+          <div class="crop-grid">
+            <button class="crop-btn" data-crop="rice">
+              <span class="crop-name">Rice</span>
+              <span class="crop-meta">High H₂O · -28N</span>
+            </button>
+            <button class="crop-btn" data-crop="vegetables">
+              <span class="crop-name">Veggies</span>
+              <span class="crop-meta">Med H₂O · -18N</span>
+            </button>
+            <button class="crop-btn" data-crop="legumes">
+              <span class="crop-name">Legumes</span>
+              <span class="crop-meta">Low H₂O · +32N</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <div class="control-top">
+            <span>Irrigation Volume</span>
+            <strong id="tp-irr-val">35 m³/ha</strong>
+          </div>
+          <input id="tp-irr-slider" type="range" min="0" max="120" step="5" value="35">
+          <div id="tp-irr-formula" class="formula-line">35 m³/ha × 2.5 ha = 88 m³</div>
+        </div>
+
+        <div class="drip-row">
+          <div class="drip-info">
+            <strong id="tp-drip-label">Furrow Irrigation (65% eff.)</strong>
+            <span id="tp-drip-sub">Install Drip (92% eff., -70% runoff)</span>
+          </div>
+          <button id="btn-install-drip" class="btn-drip">Install (3 left)</button>
+        </div>
+
+        <div class="control-box">
+          <div class="control-top">
+            <span>Synthetic Fertilizer</span>
+            <strong id="tp-fert-val">10 kg/ha</strong>
+          </div>
+          <input id="tp-fert-slider" type="range" min="0" max="40" step="5" value="10">
+          <div id="tp-fert-hint" class="meter-row" style="font-size:10px;">
+            <span>Total: 25 kg</span>
+            <span id="tp-runoff-risk">Runoff Risk: Low</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="hud-hint" class="hint-pill">
+        Tap any terrace on the hillside · Set irrigation (m³/ha) &amp; crops · Press Run Season
+      </div>
+      <div class="action-btns interactive">
+        <button id="btn-run-season" class="btn-primary">Run Season 1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Season Harvest Report Modal -->
+  <div id="season-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 id="sm-title">Season 1 Harvest Complete</h2>
+      <p id="sm-sub" class="modal-sub">Monsoon Rains telemetry summary</p>
+      <div class="report-grid">
+        <div class="report-item">
+          <div class="r-label">Season Yield</div>
+          <div id="sm-yield" class="r-val" style="color:var(--accent-gold);">42.5 t</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Water-Use Eff.</div>
+          <div id="sm-wue" class="r-val" style="color:var(--accent-teal);">0.095 t/m³</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Fertilizer Runoff</div>
+          <div id="sm-runoff" class="r-val">12 kg</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Groundwater Used</div>
+          <div id="sm-gw" class="r-val">0 m³</div>
+        </div>
+      </div>
+      <div id="sm-notes" class="modal-notes"></div>
+      <div class="modal-actions">
+        <button id="btn-next-season" class="btn-primary">Plan Season 2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final 4-Season Summary Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>4-Season Agritech Audit</h2>
+      <p class="modal-sub">Final precision-farming performance across all 8.5 hectares</p>
+      <div class="grade-banner">
+        <div id="go-grade" class="grade-letter">A</div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#fff6df;">Sustainability Score: <span id="go-score">88</span>/100</div>
+          <div id="go-best" style="font-family:var(--font-mono);font-size:12px;color:var(--accent-teal);margin-top:2px;">Personal Best: 88/100</div>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="report-item">
+          <div class="r-label">Total 4-Season Yield</div>
+          <div id="go-yield" class="r-val" style="color:var(--accent-gold);">164.2 t</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Avg Water-Use Eff.</div>
+          <div id="go-wue" class="r-val" style="color:var(--accent-teal);">92 kg/m³</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Total Runoff</div>
+          <div id="go-runoff" class="r-val">38 kg</div>
+        </div>
+        <div class="report-item">
+          <div class="r-label">Groundwater Drawn</div>
+          <div id="go-gw" class="r-val">100 m³</div>
+        </div>
+      </div>
+      <div id="go-notes" class="modal-notes"></div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

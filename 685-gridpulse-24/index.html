@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>GridPulse 24 — Renewable Microgrid &amp; Energy-Storage Balancer</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070d19;
+      --panel-bg: rgba(11, 20, 36, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --text-main: #e2eefb;
+      --text-dim: #8aa4c2;
+      --solar: #fbbf24;
+      --wind: #22d3ee;
+      --storage: #34d399;
+      --demand: #f43f5e;
+      --warn: #f97316;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD overlay */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Strip */
+    .top-bar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      pointer-events: auto;
+    }
+
+    .clock-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+
+    .day-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+
+    .clock-readout {
+      font-family: 'Space Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.04em;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .speed-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(20, 34, 58, 0.9);
+      border: 1px solid rgba(100, 148, 200, 0.35);
+      border-radius: 7px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(34, 58, 96, 0.95);
+      border-color: var(--accent);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn.emerald-active {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--storage);
+      color: #ecfdf5;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Live 24h Curve Chart */
+    .curve-panel {
+      flex: 1 1 280px;
+      min-width: 180px;
+      max-width: 440px;
+      padding: 5px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .curve-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    .curve-legend {
+      display: flex;
+      gap: 8px;
+      font-size: 10px;
+    }
+
+    .legend-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .legend-dot i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    #curve-canvas {
+      width: 100%;
+      height: 36px;
+      display: block;
+    }
+
+    /* Telemetry KPI Strip */
+    .kpi-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+
+    .kpi-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      min-width: 68px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .kpi-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .kpi-val.solar { color: var(--solar); }
+    .kpi-val.wind { color: var(--wind); }
+    .kpi-val.storage { color: var(--storage); }
+    .kpi-val.demand { color: var(--demand); }
+    .kpi-val.warn { color: var(--warn); }
+
+    .mute-btn {
+      min-width: 36px;
+      padding: 6px 8px;
+    }
+
+    /* Alert Banner */
+    #alert-banner {
+      align-self: center;
+      width: fit-content;
+      margin: 6px auto 0;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(244, 63, 94, 0.75);
+      color: #ffe4e6;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #alert-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #alert-banner.storm {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.85);
+      color: #fef3c7;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+    }
+
+    #alert-banner.info {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.8);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Bottom Control & Upgrade Dock */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 148px;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .meter-top span:last-child {
+      font-family: 'Space Mono', monospace;
+      color: var(--text-main);
+    }
+
+    .meter-track {
+      height: 7px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      transition: width 0.15s linear;
+    }
+
+    .meter-fill.hospital { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .meter-fill.storage { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    .upgrade-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .gp-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--solar);
+      padding: 4px 8px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .hint-pill {
+      font-size: 11px;
+      color: var(--text-dim);
+      padding: 4px 6px;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Fullscreen Overlays (Title & Summary) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(7, 13, 25, 0.58) 0%, rgba(5, 9, 18, 0.86) 100%);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(160deg, rgba(13, 24, 44, 0.96), rgba(8, 15, 29, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 35px rgba(56, 189, 248, 0.16);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--wind);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .game-title {
+      margin: 0 0 6px;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fbbf24 0%, #38bdf8 52%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .title-sub {
+      margin: 0 0 18px;
+      font-size: 15px;
+      color: #b6cbe4;
+      line-height: 1.45;
+    }
+
+    .briefing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .briefing-box {
+      background: rgba(15, 29, 52, 0.85);
+      border: 1px solid rgba(100, 148, 200, 0.25);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .briefing-box h4 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .briefing-box p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .cta-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #04101f;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      border: none;
+      border-radius: 10px;
+      padding: 13px 32px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+      transition: transform 0.12s, filter 0.14s;
+    }
+
+    .cta-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cta-secondary {
+      background: rgba(25, 42, 72, 0.95);
+      color: var(--text-main);
+      border: 1px solid rgba(100, 148, 200, 0.45);
+      box-shadow: none;
+      margin-left: 10px;
+    }
+
+    .summary-grade {
+      font-family: 'Space Mono', monospace;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+      margin: 6px 0 12px;
+      color: var(--storage);
+      text-shadow: 0 0 22px rgba(52, 211, 153, 0.45);
+    }
+
+    .summary-grade.fail {
+      color: var(--demand);
+      text-shadow: 0 0 22px rgba(244, 63, 94, 0.45);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-tile {
+      background: rgba(15, 29, 52, 0.85);
+      border: 1px solid rgba(100, 148, 200, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .stat-tile span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+
+    .stat-tile strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: #f8fafc;
+    }
+
+    .summary-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Responsive tuning for narrow editor panes & landscape phones */
+    @media (max-width: 960px) {
+      .curve-panel { display: none; }
+      .hint-pill { display: none; }
+      .kpi-item { min-width: 56px; }
+      .kpi-val { font-size: 13px; }
+      .clock-readout { font-size: 18px; min-width: 58px; }
+    }
+
+    @media (max-height: 460px) {
+      #hud-layer { padding: 6px 10px; }
+      .clock-panel, .kpi-panel, .status-strip, .upgrade-dock { padding: 4px 8px; gap: 6px; }
+      .btn { min-height: 36px; font-size: 12px; padding: 4px 8px; }
+      .modal-card { padding: 14px 18px; }
+      .briefing-grid { margin-bottom: 12px; gap: 6px; }
+      .briefing-box { padding: 7px 8px; }
+      .title-sub { margin-bottom: 10px; font-size: 13px; }
+    }
+
+    @media (pointer: coarse) {
+      .btn { min-height: 44px; min-width: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hud-hidden">
+    <div>
+      <div class="top-bar">
+        <div class="panel clock-panel">
+          <span class="day-badge" id="hud-day">DAY 1</span>
+          <span class="clock-readout" id="hud-clock">06:00</span>
+          <div class="speed-group">
+            <button class="btn" id="btn-pause" title="Pause Simulation">||</button>
+            <button class="btn active" id="btn-1x" title="Normal Speed">1x</button>
+            <button class="btn" id="btn-2x" title="Fast Forward">2x</button>
+          </div>
+        </div>
+
+        <div class="panel curve-panel">
+          <div class="curve-header">
+            <span>24H SUPPLY &amp; DEMAND (kW)</span>
+            <div class="curve-legend">
+              <span class="legend-dot"><i style="background:#fbbf24"></i>Solar</span>
+              <span class="legend-dot"><i style="background:#22d3ee"></i>Wind</span>
+              <span class="legend-dot"><i style="background:#f43f5e"></i>Load</span>
+            </div>
+          </div>
+          <canvas id="curve-canvas" width="360" height="44"></canvas>
+        </div>
+
+        <div class="panel kpi-panel">
+          <div class="kpi-item">
+            <span class="kpi-label">Supply</span>
+            <span class="kpi-val wind" id="kpi-supply">0 kW</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Demand</span>
+            <span class="kpi-val demand" id="kpi-demand">0 kW</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Net</span>
+            <span class="kpi-val" id="kpi-net">0 kW</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Curtailed</span>
+            <span class="kpi-val solar" id="kpi-curtailed">0 kWh</span>
+          </div>
+          <button class="btn mute-btn" id="btn-mute" title="Toggle Audio">SFX</button>
+        </div>
+      </div>
+
+      <div id="alert-banner">STORM FRONT APPROACHING</div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="panel status-strip">
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>HOSPITAL</span>
+            <span id="hud-hosp-pct">100%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill hospital" id="bar-hospital"></div>
+          </div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-top">
+            <span>STORAGE (kWh)</span>
+            <span id="hud-storage-kwh">240 / 600</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill storage" id="bar-storage"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-pill" id="hud-hint">Click pipe switches or storage to route kW &amp; build kWh reserves</div>
+
+      <div class="panel upgrade-dock">
+        <span class="gp-badge" id="hud-gp">0 GP</span>
+        <button class="btn" id="btn-ai-assist">Grid AI (100 GP)</button>
+        <button class="btn" id="btn-inverter">Inverter 95% (80 GP)</button>
+        <button class="btn" id="btn-capbank">+250 kWh (75 GP)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="modal-card">
+      <span class="title-eyebrow">Smart-City Microgrid Dispatch</span>
+      <h1 class="game-title">GRIDPULSE 24</h1>
+      <p class="title-sub">Balance midday solar surges, evening wind gusts, pumped-hydro storage, and critical hospital demand across a 24-hour cycle.</p>
+      <div class="briefing-grid">
+        <div class="briefing-box">
+          <h4 style="color:#fbbf24">Power (kW)</h4>
+          <p>Sources deliver instant kW. Click pipe breakers to route clean energy or fire emergency backup.</p>
+        </div>
+        <div class="briefing-box">
+          <h4 style="color:#34d399">Energy (kWh)</h4>
+          <p>Charge Battery/Hydro during midday surplus to store kWh, then Discharge across evening peaks.</p>
+        </div>
+        <div class="briefing-box">
+          <h4 style="color:#f43f5e">Zero Blackouts</h4>
+          <p>Keep the Critical Hospital at 100% through storm cloud spikes while minimizing wasted curtailment.</p>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-start">START DISPATCH</button>
+    </div>
+  </div>
+
+  <!-- End-of-Day / Blackout Summary Overlay -->
+  <div id="summary-overlay" class="overlay-backdrop hud-hidden">
+    <div class="modal-card">
+      <span class="title-eyebrow" id="sum-eyebrow">24-HOUR SHIFT COMPLETE</span>
+      <h2 class="game-title" id="sum-title" style="font-size:32px; margin-bottom:2px;">GRID STABILIZED</h2>
+      <div class="summary-grade" id="sum-grade">A</div>
+      <div class="summary-stats">
+        <div class="stat-tile">
+          <span>Grid Stability</span>
+          <strong id="sum-stability">98%</strong>
+        </div>
+        <div class="stat-tile">
+          <span>Renewable Efficiency</span>
+          <strong id="sum-efficiency">92%</strong>
+        </div>
+        <div class="stat-tile">
+          <span>Curtailed Energy</span>
+          <strong id="sum-curtailed">42 kWh</strong>
+        </div>
+        <div class="stat-tile">
+          <span>Backup Energy Used</span>
+          <strong id="sum-backup">18 kWh</strong>
+        </div>
+      </div>
+      <div class="summary-actions">
+        <button class="cta-btn" id="btn-next-day">NEXT DAY</button>
+        <button class="cta-btn cta-secondary" id="btn-replay">REPLAY DAY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

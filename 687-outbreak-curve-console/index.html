@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Outbreak Curve Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell title-mode">
+    <!-- Top Telemetry Bar -->
+    <header id="topbar" class="topbar" aria-label="Epidemiology Telemetry">
+      <div class="brand-cluster">
+        <div class="brand-dot" aria-hidden="true"></div>
+        <div class="brand-text">
+          <span class="brand-title">OUTBREAK CURVE CONSOLE</span>
+          <span class="brand-sub">ISLAND SIR MODEL · N=100,000</span>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card kpi-rt" id="kpi-rt-card" title="Effective Reproduction Number: push below 1.00 to shrink the outbreak">
+          <span class="kpi-label">EFFECTIVE R<sub>t</sub></span>
+          <div class="kpi-rt-row">
+            <span class="kpi-value mono" id="val-rt">2.20</span>
+            <span class="rt-badge growing" id="badge-rt">GROWING</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" title="Current week of the 26-week seasonal flu cycle">
+          <span class="kpi-label">SEASON WEEK</span>
+          <span class="kpi-value mono" id="val-week">0.0 / 26</span>
+        </div>
+
+        <div class="kpi-card" id="kpi-icu-card" title="Active ICU patients vs. 160 island hospital beds">
+          <span class="kpi-label">ICU DEMAND</span>
+          <span class="kpi-value mono" id="val-icu">3 / 160</span>
+        </div>
+
+        <div class="kpi-card" id="kpi-budget-card" title="Available reserve and net weekly cashflow">
+          <span class="kpi-label">BUDGET</span>
+          <span class="kpi-value mono" id="val-budget">$70k <small id="val-net">(+$45k/w)</small></span>
+        </div>
+
+        <div class="kpi-card" id="kpi-panic-card" title="Public panic rises under ICU overload or strict prolonged restrictions">
+          <span class="kpi-label">PUBLIC PANIC</span>
+          <div class="panic-row">
+            <span class="kpi-value mono" id="val-panic">8%</span>
+            <div class="mini-bar"><div class="mini-bar-fill" id="bar-panic"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-legend" class="icon-btn" type="button" title="SIR Model Guide &amp; Legend">? GUIDE</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">SFX ON</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Chart Canvas + Intervention Deck -->
+    <main class="workspace">
+      <section class="chart-stage" aria-label="SIR Population and ICU Curves">
+        <!-- Active Event / Alert Ticker -->
+        <div id="event-banner" class="event-banner hidden" role="status" aria-live="polite">
+          <span class="event-tag" id="event-tag">ALERT</span>
+          <span class="event-text" id="event-text"></span>
+        </div>
+
+        <!-- Inline Live Parameters & Curve Legend Strip -->
+        <div class="chart-meta-bar">
+          <div class="curve-legend">
+            <span class="leg-item"><i class="swatch sw-s"></i>Susceptible <b class="mono" id="leg-s">91.8%</b></span>
+            <span class="leg-item"><i class="swatch sw-i"></i>Infected <b class="mono" id="leg-i">0.2%</b></span>
+            <span class="leg-item"><i class="swatch sw-r"></i>Immune <b class="mono" id="leg-r">8.0%</b></span>
+            <span class="leg-item"><i class="swatch sw-herd"></i>Herd Goal <b class="mono" id="leg-herd">58%</b></span>
+          </div>
+          <div class="rate-readout mono" id="rate-readout">
+            β=0.343 · γ=0.143 · R₀=2.40
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="sim-canvas"></canvas>
+        </div>
+
+        <!-- Bottom Playback & Pacing Bar -->
+        <div class="playback-bar">
+          <div class="play-controls">
+            <button id="btn-play" class="ctrl-btn primary" type="button" title="Play / Pause (Space)">
+              <span id="play-icon">▶</span> <span id="play-label">PLAY</span>
+            </button>
+            <button id="btn-step" class="ctrl-btn" type="button" title="Advance exactly 1 week (N)">+1 WK</button>
+            <div class="speed-group" role="group" aria-label="Simulation Speed">
+              <button class="speed-btn active" data-speed="1" type="button">1×</button>
+              <button class="speed-btn" data-speed="2" type="button">2×</button>
+              <button class="speed-btn" data-speed="4" type="button">4×</button>
+            </div>
+          </div>
+
+          <div class="status-pills">
+            <span class="status-pill" id="pill-restrictions">ECONOMY: NORMAL</span>
+            <span class="status-pill" id="pill-next-event">NEXT: SCHOOL TERM (WK 4)</span>
+          </div>
+
+          <button id="btn-reset" class="ctrl-btn ghost" type="button" title="Restart Season (R)">RESTART</button>
+        </div>
+      </section>
+
+      <!-- Right Intervention Control Deck -->
+      <aside class="control-deck" aria-label="Public Health Interventions">
+        <div class="deck-header">
+          <div>
+            <h2>INTERVENTIONS</h2>
+            <p class="deck-sub">Tune weekly policy mix to push R<sub>t</sub> &lt; 1.0</p>
+          </div>
+          <div class="stipend-chip mono" id="deck-stipend">+$45k/wk</div>
+        </div>
+
+        <div id="interventions-list" class="interventions-list">
+          <!-- Populated dynamically by DashboardUI -->
+        </div>
+
+        <div class="deck-footer">
+          <div class="social-meter-row">
+            <span class="deck-foot-label">SOCIAL STRAIN</span>
+            <span class="mono" id="val-strain">0 / 100</span>
+          </div>
+          <div class="strain-track">
+            <div class="strain-fill" id="bar-strain"></div>
+          </div>
+          <div class="deck-tip" id="deck-tip">
+            Tip: Combine Ventilation + Testing early; ramp Vaccination before School Terms reopen.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Title Screen Overlay (over live animated canvas) -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-card">
+        <div class="title-eyebrow mono">CIVIC EPIDEMIOLOGY SIMULATION · SIR MODEL</div>
+        <h1 class="title-heading">OUTBREAK CURVE CONSOLE</h1>
+        <p class="title-desc">
+          A novel seasonal flu has reached Harbor Isle (pop. 100,000). As Chief Epidemiologist,
+          tune targeted public-health interventions to push <strong>R<sub>t</sub> below 1.0</strong>,
+          keep hospital demand under <strong>160 ICU beds</strong>, and guide the city safely through 26 weeks.
+        </p>
+
+        <div class="title-pillars">
+          <div class="pillar">
+            <span class="pillar-tag sw-bg-i">R<sub>t</sub> &lt; 1.0</span>
+            <span>Lower contact rate (β) or raise immunity (R) to flatten the curve.</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-tag sw-bg-warn">ICU ≤ 160</span>
+            <span>Overloading hospitals triggers economic restrictions and panic spikes.</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-tag sw-bg-r">SHOCKS</span>
+            <span>Prepare for School Terms reopening, travel surges, and winter fronts.</span>
+          </div>
+        </div>
+
+        <div class="title-cta-row">
+          <button id="btn-start" class="start-btn" type="button">START SIMULATION</button>
+          <span class="title-hint" id="title-hint">Space to Pause · 1/2/3 Speed · +1 Wk to Step</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Guide / Legend Modal -->
+    <div id="guide-overlay" class="overlay-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>SIR MODEL &amp; CONSOLE GUIDE</h2>
+          <button id="btn-close-guide" class="icon-btn" type="button">CLOSE</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-block">
+            <h3>Compartmental Curves</h3>
+            <p><strong class="txt-s">Susceptible (S)</strong>: Uninfected residents without immunity.</p>
+            <p><strong class="txt-i">Infected (I)</strong>: Currently contagious residents driving spread.</p>
+            <p><strong class="txt-r">Recovered / Immune (R)</strong>: Protected via recovery or vaccination.</p>
+          </div>
+          <div class="guide-block">
+            <h3>Effective Reproduction Number (R<sub>t</sub>)</h3>
+            <p class="mono formula">R<sub>t</sub> = (β / γ) × (S / N)</p>
+            <p>When <strong>R<sub>t</sub> &lt; 1.0</strong>, each case causes fewer than one new case and the outbreak shrinks. Reaching the <strong>Herd Immunity</strong> threshold keeps R<sub>t</sub> &lt; 1.0 naturally.</p>
+          </div>
+          <div class="guide-block">
+            <h3>ICU Capacity &amp; Rolling Restrictions</h3>
+            <p>Severe infections lag cases by ~4 days. Exceeding <strong>160 ICU beds</strong> triggers rolling economic restrictions (cutting weekly stipend by 35%) and accelerates Public Panic.</p>
+          </div>
+          <div class="guide-block">
+            <h3>Interventions Strategy</h3>
+            <p><strong>Vaccination</strong> builds lasting immunity. <strong>Ventilation</strong> cuts indoor spread with zero social strain. <strong>Rapid Testing</strong> speeds isolation (raises γ). <strong>Masking</strong> brakes surges cheaply but adds social fatigue.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Season / Game Over Report Overlay -->
+    <div id="end-overlay" class="overlay-backdrop hidden">
+      <div class="modal-card end-card">
+        <div class="end-top">
+          <div>
+            <div class="title-eyebrow mono" id="end-eyebrow">SEASON COMPLETE</div>
+            <h2 id="end-title">OUTBREAK CONTAINED</h2>
+            <p id="end-summary" class="end-summary"></p>
+          </div>
+          <div class="grade-badge" id="end-grade">A</div>
+        </div>
+
+        <div class="end-metrics-grid" id="end-metrics">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="end-actions">
+          <button id="btn-play-again" class="start-btn" type="button">RUN NEW SEASON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
