@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Portfolio Storm Watch — 20-Year Market-Weather Observatory</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060e1c;
+      --glass: rgba(10, 22, 40, 0.78);
+      --glass-strong: rgba(7, 16, 30, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --border-bright: rgba(56, 189, 248, 0.45);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --crimson: #f43f5e;
+      --slate: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+    }
+
+    #weather-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 0;
+      touch-action: none;
+      display: block;
+    }
+
+    /* Main App Shell */
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+      pointer-events: auto;
+    }
+
+    /* Header Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(16px, 1.8vw, 21px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .brand-accent {
+      color: var(--sky);
+    }
+
+    .horizon-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .horizon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .horizon-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+    }
+
+    .timeline-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timeline-progress-track {
+      width: 68px;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timeline-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sky), var(--emerald));
+      transition: width 0.2s ease;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.84);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--border-bright);
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      border-color: transparent;
+      color: #04131c;
+    }
+
+    .ctrl-btn.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .ctrl-btn.active-speed {
+      border-color: var(--emerald);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    /* Main Dashboard Grid */
+    .dashboard-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+      gap: 10px;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* Weather Ribbon Status Banner */
+    .weather-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      flex-shrink: 0;
+      border-left: 4px solid var(--sky);
+      transition: border-color 0.3s ease;
+    }
+
+    .weather-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .weather-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--sky);
+      flex-shrink: 0;
+    }
+
+    .weather-text {
+      min-width: 0;
+    }
+
+    .weather-headline {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+    }
+
+    .weather-subtitle {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.25;
+    }
+
+    .inflation-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 10px;
+    }
+
+    .inflation-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .inflation-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      color: var(--amber);
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(15px, 1.5vw, 19px);
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .kpi-value.emerald { color: #34d399; }
+    .kpi-value.sky { color: #93c5fd; }
+    .kpi-value.crimson { color: #fb7185; }
+    .kpi-value.amber { color: #fbbf24; }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* Chart Card */
+    .chart-card {
+      flex: 1;
+      min-height: 160px;
+      padding: 10px 14px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #e2e8f0;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.dashed {
+      border-top: 2px dashed #93c5fd;
+      height: 0;
+    }
+
+    .chart-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      width: 100%;
+    }
+
+    #dual-chart {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Right Column: Allocation Observatory */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #f8fafc;
+    }
+
+    .total-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-bright);
+      background: rgba(30, 41, 59, 0.88);
+    }
+
+    .preset-btn.active {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.18);
+      color: #ffffff;
+    }
+
+    .preset-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .pie-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 2px 0;
+    }
+
+    #pie-canvas {
+      width: 132px;
+      height: 132px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .stage-note {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stage-note strong {
+      color: #7dd3fc;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .sliders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .asset-row {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease;
+    }
+
+    .asset-row:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    .asset-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .asset-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .asset-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .asset-risk {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(30, 41, 59, 0.9);
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .asset-pct {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .asset-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      border-color: var(--border-bright);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .asset-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .asset-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #0ea5e9;
+      box-shadow: 0 0 8px rgba(14, 165, 233, 0.6);
+      cursor: pointer;
+    }
+
+    /* Fullscreen Modals (Title, Storm, Report) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 10, 20, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .modal-card {
+      width: min(640px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--glass-strong);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Title Overlay Specific */
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sky);
+    }
+
+    .title-main {
+      font-size: clamp(28px, 4.4vw, 42px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-desc {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .title-stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stage-card {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.78);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: #f1f5f9;
+      font-family: 'Chakra Petch', sans-serif;
+      transition: all 0.16s ease;
+    }
+
+    .stage-card:hover {
+      border-color: var(--border-bright);
+    }
+
+    .stage-card.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+    }
+
+    .stage-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .stage-card-copy {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    .cta-primary {
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #04131c;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 14px 22px;
+      min-height: 48px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .cta-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .cta-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* Storm Decision Modal */
+    .storm-card {
+      border-color: rgba(244, 63, 94, 0.55);
+      box-shadow: 0 20px 60px rgba(244, 63, 94, 0.28);
+    }
+
+    .storm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      padding: 4px 10px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
+
+    .storm-title {
+      font-size: clamp(20px, 2.8vw, 26px);
+      font-weight: 700;
+      color: #fff1f2;
+    }
+
+    .storm-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .storm-choice-btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .storm-choice-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .storm-choice-btn.panic {
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+    .storm-choice-btn.panic:hover {
+      background: rgba(244, 63, 94, 0.18);
+    }
+
+    .storm-choice-btn.hold {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .storm-choice-btn.hold:hover {
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .storm-choice-btn.rebalance {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .storm-choice-btn.rebalance:hover {
+      background: rgba(16, 185, 129, 0.24);
+    }
+
+    .choice-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .choice-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* End-of-Run Report Modal */
+    .report-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .report-kpi {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .report-insight {
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #e0f2fe;
+    }
+
+    .bench-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bench-row {
+      display: grid;
+      grid-template-columns: 148px 1fr 94px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .bench-row.player-row {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .bench-bar-track {
+      height: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bench-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .bench-val {
+      font-family: 'Space Mono', monospace;
+      text-align: right;
+      font-size: 12px;
+      color: #f8fafc;
+    }
+
+    .report-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .report-actions button {
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .cta-secondary {
+      border: 1px solid var(--border-bright);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e0f2fe;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 13px 18px;
+      min-height: 48px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .cta-secondary:hover {
+      background: rgba(30, 41, 59, 0.96);
+    }
+
+    /* Responsive tweaks for ~820px editor pane & 844x390 phone landscape */
+    @media (max-width: 960px) {
+      .dashboard-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.95fr);
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #pie-canvas {
+        width: 104px;
+        height: 104px;
+      }
+      .stage-note {
+        display: none;
+      }
+    }
+
+    #app-shell.title-open {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @media (max-height: 500px) {
+      #app-shell {
+        padding: 5px 8px;
+        gap: 5px;
+      }
+      .top-bar {
+        padding: 4px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .brand-title {
+        font-size: 13px;
+        letter-spacing: 0.03em;
+      }
+      .horizon-btn {
+        font-size: 11px;
+        padding: 4px 6px;
+      }
+      .timeline-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+        gap: 6px;
+      }
+      .timeline-progress-track {
+        display: none;
+      }
+      .ctrl-btn {
+        font-size: 11px;
+        padding: 4px 8px;
+        min-height: 28px;
+      }
+      .dashboard-grid {
+        grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr);
+        gap: 6px;
+      }
+      .left-column {
+        gap: 5px;
+      }
+      .weather-banner {
+        padding: 4px 8px;
+      }
+      .weather-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 13px;
+      }
+      .weather-headline {
+        font-size: 12.5px;
+      }
+      .weather-subtitle {
+        display: none;
+      }
+      .inflation-badge {
+        padding: 2px 7px;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+      }
+      .inflation-val {
+        font-size: 12px;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .kpi-card {
+        padding: 4px 7px;
+      }
+      .kpi-label {
+        font-size: 9.5px;
+      }
+      .kpi-value {
+        font-size: 13px;
+      }
+      .kpi-sub {
+        display: none;
+      }
+      .chart-card {
+        min-height: 110px;
+        padding: 6px 10px 4px 10px;
+        gap: 3px;
+      }
+      .chart-title {
+        font-size: 11px;
+      }
+      .chart-legend {
+        font-size: 10px;
+        gap: 8px;
+      }
+      .right-column {
+        padding: 6px 8px;
+        gap: 5px;
+        overflow-y: hidden;
+      }
+      .panel-title {
+        font-size: 12px;
+      }
+      .total-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+      }
+      .presets-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .preset-btn {
+        font-size: 10.5px;
+        padding: 4px 5px;
+        gap: 4px;
+      }
+      .pie-section {
+        display: none;
+      }
+      .sliders-list {
+        gap: 4px;
+      }
+      .asset-row {
+        padding: 4px 7px;
+        gap: 2px;
+      }
+      .asset-name {
+        font-size: 11.5px;
+      }
+      .asset-risk {
+        display: none;
+      }
+      .asset-pct {
+        font-size: 11.5px;
+      }
+      .step-btn {
+        width: 22px;
+        height: 22px;
+        font-size: 13px;
+      }
+      .storm-actions {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .report-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .storm-actions {
+        grid-template-columns: 1fr;
+      }
+      .title-stage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="weather-canvas" aria-hidden="true"></canvas>
+
+  <div id="app-shell">
+    <!-- Top Observatory Control Bar -->
+    <header class="glass-card top-bar">
+      <div class="brand-group">
+        <div class="brand-title">PORTFOLIO <span class="brand-accent">STORM WATCH</span></div>
+        <div class="horizon-toggle" role="group" aria-label="Life Stage Horizon">
+          <button type="button" class="horizon-btn active" id="btn-stage-25" data-stage="age25">Age 25 → 45</button>
+          <button type="button" class="horizon-btn" id="btn-stage-60" data-stage="age60">Age 60 → 80</button>
+        </div>
+      </div>
+
+      <div class="timeline-pill">
+        <span id="hud-year">YR 00 / 20</span>
+        <div class="timeline-progress-track">
+          <div class="timeline-progress-fill" id="hud-progress"></div>
+        </div>
+        <span id="hud-age">AGE 25</span>
+      </div>
+
+      <div class="controls-group">
+        <button type="button" class="ctrl-btn primary" id="btn-play">▶ Play</button>
+        <button type="button" class="ctrl-btn" id="btn-speed">1×</button>
+        <button type="button" class="ctrl-btn" id="btn-step">Step +1Y</button>
+        <button type="button" class="ctrl-btn" id="btn-reset">Reset</button>
+        <button type="button" class="ctrl-btn" id="btn-mute" aria-label="Toggle Audio">Audio: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard-grid">
+      <!-- Left: Weather Ribbon Status, KPIs & Dual-Line Chart -->
+      <section class="left-column">
+        <div class="glass-card weather-banner" id="weather-banner">
+          <div class="weather-left">
+            <div class="weather-icon" id="weather-icon">◎</div>
+            <div class="weather-text">
+              <div class="weather-headline" id="weather-headline">Steady Market Currents</div>
+              <div class="weather-subtitle" id="weather-subtitle">Configure your portfolio mix or press Play to launch the 20-year market-weather simulation.</div>
+            </div>
+          </div>
+          <div class="inflation-badge">
+            <span class="inflation-label">Inflation</span>
+            <span class="inflation-val" id="hud-inflation">2.5%/yr</span>
+          </div>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="glass-card kpi-card">
+            <span class="kpi-label">Purchasing Power (Real)</span>
+            <span class="kpi-value emerald" id="kpi-real">$100,000</span>
+            <span class="kpi-sub" id="kpi-real-sub">In Year-0 dollars</span>
+          </div>
+          <div class="glass-card kpi-card">
+            <span class="kpi-label">Nominal Value</span>
+            <span class="kpi-value sky" id="kpi-nominal">$100,000</span>
+            <span class="kpi-sub" id="kpi-cpi-sub">CPI: 1.00× (+0%)</span>
+          </div>
+          <div class="glass-card kpi-card">
+            <span class="kpi-label">Real Return</span>
+            <span class="kpi-value" id="kpi-return">+0.0%</span>
+            <span class="kpi-sub">After inflation</span>
+          </div>
+          <div class="glass-card kpi-card">
+            <span class="kpi-label">Max Drawdown</span>
+            <span class="kpi-value amber" id="kpi-drawdown">0.0%</span>
+            <span class="kpi-sub">Peak-to-trough drop</span>
+          </div>
+        </div>
+
+        <div class="glass-card chart-card">
+          <div class="chart-header">
+            <span class="chart-title">20-Year Purchasing Power Observatory</span>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span>Real Purchasing Power</span>
+              <span class="legend-item"><span class="legend-swatch dashed"></span>Nominal Value</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:rgba(245,158,11,0.6)"></span>Inflation Erosion</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="dual-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Portfolio Archetypes & Interactive Pie Rebalancer -->
+      <aside class="glass-card right-column">
+        <div class="panel-header">
+          <span class="panel-title">Asset Allocation</span>
+          <span class="total-badge" id="alloc-total">100% Allocated</span>
+        </div>
+
+        <div class="presets-grid" id="presets-grid">
+          <!-- Populated dynamically from PORTFOLIO_PRESETS -->
+        </div>
+
+        <div class="pie-section">
+          <canvas id="pie-canvas" width="132" height="132"></canvas>
+          <div class="stage-note" id="stage-note">
+            <strong>Age 25 — Growth Horizon</strong>
+            +$2.4k/yr real savings contribution. Long horizon helps recover from crashes.
+          </div>
+        </div>
+
+        <div class="sliders-list" id="sliders-list">
+          <!-- Populated dynamically from ASSET_META -->
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div class="modal-backdrop" id="title-modal">
+    <div class="modal-card">
+      <span class="title-eyebrow">G9–G12 Financial Literacy Observatory</span>
+      <h1 class="title-main">Portfolio Storm Watch</h1>
+      <p class="title-desc">
+        Test four portfolio archetypes—or build your own custom pie—across 20 years of bull markets, inflation spikes, interest-rate shocks, and market crashes. Survive storms without panic-selling to maximize <strong>inflation-adjusted purchasing power</strong>.
+      </p>
+
+      <div class="title-stage-grid">
+        <button type="button" class="stage-card active" id="title-stage-25" data-stage="age25">
+          <div class="stage-card-title">Age 25 · Long Horizon</div>
+          <div class="stage-card-copy">Ages 25 → 45 with steady annual savings (+$2.4k/yr). More time to recover from crashes and buy dips.</div>
+        </button>
+        <button type="button" class="stage-card" id="title-stage-60" data-stage="age60">
+          <div class="stage-card-title">Age 60 · Near Retirement</div>
+          <div class="stage-card-copy">Ages 60 → 80 with living withdrawals (-$3.6k/yr). Sequence-of-returns risk makes crashes far costlier.</div>
+        </button>
+      </div>
+
+      <button type="button" class="cta-primary" id="btn-start">Launch Observatory</button>
+    </div>
+  </div>
+
+  <!-- Storm Tactical Decision Modal -->
+  <div class="modal-backdrop hidden" id="storm-modal">
+    <div class="modal-card storm-card">
+      <span class="storm-badge" id="storm-badge">⚡ YEAR 4 · MARKET STORM</span>
+      <h2 class="storm-title" id="storm-title">STORM ALERT: Tech &amp; Credit Crash</h2>
+      <p class="title-desc" id="storm-prompt">
+        Equities are tumbling fast as panic spreads across the trading floor. How do you respond?
+      </p>
+      <div class="storm-actions">
+        <button type="button" class="storm-choice-btn panic" id="btn-storm-panic">
+          <span class="choice-title" style="color:#fda4af">Panic-Sell to Cash</span>
+          <span class="choice-desc">Lock in losses and move 100% into Cash. Stops volatility, but misses the rebound.</span>
+        </button>
+        <button type="button" class="storm-choice-btn hold" id="btn-storm-hold">
+          <span class="choice-title" style="color:#7dd3fc">Ride It Out</span>
+          <span class="choice-desc">Hold your current allocation steady without trading until the storm passes.</span>
+        </button>
+        <button type="button" class="storm-choice-btn rebalance" id="btn-storm-rebalance">
+          <span class="choice-title" style="color:#6ee7b7">Rebalance (Buy Dip)</span>
+          <span class="choice-desc">Restore your target pie allocation, buying discounted equities &amp; bonds on sale.</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Run Observatory Report Modal -->
+  <div class="modal-backdrop hidden" id="report-modal">
+    <div class="modal-card">
+      <span class="title-eyebrow" id="report-eyebrow">20-YEAR OBSERVATORY REPORT · AGE 25 → 45</span>
+      <h2 class="storm-title" id="report-headline">Purchasing Power Preserved!</h2>
+
+      <div class="report-kpi-grid">
+        <div class="report-kpi">
+          <div class="kpi-label">Real Purchasing Power</div>
+          <div class="kpi-value emerald" id="rep-real">$0</div>
+        </div>
+        <div class="report-kpi">
+          <div class="kpi-label">Real Return</div>
+          <div class="kpi-value" id="rep-return">+0%</div>
+        </div>
+        <div class="report-kpi">
+          <div class="kpi-label">Nominal Value</div>
+          <div class="kpi-value sky" id="rep-nominal">$0</div>
+        </div>
+        <div class="report-kpi">
+          <div class="kpi-label">Max Drawdown</div>
+          <div class="kpi-value amber" id="rep-drawdown">0%</div>
+        </div>
+      </div>
+
+      <div class="report-insight" id="report-insight"></div>
+
+      <div>
+        <div class="chart-title" style="margin-bottom:8px">Same 20-Year Weather · Archetype Comparison (Real Value)</div>
+        <div class="bench-list" id="bench-list"></div>
+      </div>
+
+      <div class="report-actions">
+        <button type="button" class="cta-primary" id="btn-play-again">Play Again (New Weather)</button>
+        <button type="button" class="cta-secondary" id="btn-try-other-stage">Try Age 60 → 80</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

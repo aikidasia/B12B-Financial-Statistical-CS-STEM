@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="portrait">
+  <title>True Cost Ledger — Auto Loan &amp; Mortgage Amortization Lab</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay active" role="dialog" aria-label="True Cost Ledger Title Screen">
+    <div class="title-card">
+      <div class="title-eyebrow">FINANCIAL LITERACY LAB · G9–G12</div>
+      <h1 class="title-heading">True Cost Ledger</h1>
+      <p class="title-sub">
+        Audit dealership &amp; mortgage schedules before you sign. Uncover how stretched 72-month loans hide thousands in interest—and how early principal payments erase years of debt.
+      </p>
+      <div class="title-emblems">
+        <div class="emblem-pill">
+          <img src="assets/img/car_sedan.png" alt="Commuter Sedan">
+          <span>Auto · $28k</span>
+        </div>
+        <div class="emblem-pill">
+          <img src="assets/img/car_suv.png" alt="Family SUV">
+          <span>SUV · $38k</span>
+        </div>
+        <div class="emblem-pill">
+          <img src="assets/img/home_house.png" alt="Starter Home">
+          <span>Home · $320k</span>
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary btn-start-cta" type="button">
+        START AUDIT
+      </button>
+      <div class="title-hint">Adjust sliders, beat the monthly cap, and survive surprise repairs.</div>
+    </div>
+  </div>
+
+  <!-- Main Ledger Dashboard -->
+  <div id="app-shell" class="app-shell" hidden aria-hidden="true">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <span class="brand-mark" aria-hidden="true">§</span>
+        <div>
+          <div class="brand-title">True Cost Ledger</div>
+          <div class="brand-tag">Amortization Lab</div>
+        </div>
+      </div>
+
+      <nav id="scenario-tabs" class="scenario-tabs" aria-label="Deal Scenarios"></nav>
+
+      <div class="top-actions">
+        <div class="score-pill" title="Total Audit Score">
+          <span class="score-label">SAVED</span>
+          <span id="hud-total-saved" class="mono">$0</span>
+        </div>
+        <button id="btn-mute" class="btn-icon" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="ledger-grid">
+      <!-- Left Column: Deal Desk & Controls -->
+      <section class="panel controls-panel" aria-label="Loan Controls">
+        <div class="asset-banner">
+          <div class="asset-thumb-wrap">
+            <img id="asset-image" src="assets/img/car_sedan.png" alt="Selected asset">
+          </div>
+          <div class="asset-meta">
+            <div class="asset-kicker-row">
+              <span id="asset-category" class="badge badge-teal">AUTO LOAN</span>
+              <span id="asset-price" class="mono asset-price">$28,000</span>
+            </div>
+            <h2 id="asset-title" class="asset-title">2025 Commuter Sedan</h2>
+            <div class="budget-cap-line">
+              Budget Cap: <strong id="budget-cap-val" class="mono">$540/mo</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="preset-row" role="group" aria-label="Offer Presets">
+          <button class="preset-btn" data-preset="trap" type="button">72-mo Trap</button>
+          <button class="preset-btn" data-preset="balanced" type="button">Balanced</button>
+          <button class="preset-btn" data-preset="smart" type="button">Low-Cost</button>
+        </div>
+
+        <!-- Loan Term Segmented Control -->
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label">Loan Term</label>
+            <span id="val-term" class="mono control-value">72 months</span>
+          </div>
+          <div id="term-buttons" class="term-segmented" role="group" aria-label="Loan Term"></div>
+        </div>
+
+        <!-- Down Payment Slider -->
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="slider-down">Down Payment</label>
+            <span id="val-down" class="mono control-value">$2,800 (10%)</span>
+          </div>
+          <input id="slider-down" class="ledger-slider" type="range" min="0" max="100" step="1" value="10">
+        </div>
+
+        <!-- Emergency Fund Reserve Meter (Linked to Cash on Hand) -->
+        <div class="emergency-card" id="emergency-card">
+          <div class="emergency-top">
+            <span class="emergency-label">Emergency Fund Reserve</span>
+            <span id="val-emergency" class="mono emergency-val">$5,700</span>
+          </div>
+          <div class="emergency-bar-track">
+            <div id="emergency-bar-fill" class="emergency-bar-fill" style="width: 65%"></div>
+          </div>
+          <div id="emergency-hint" class="emergency-hint">
+            Healthy buffer for surprise maintenance bills.
+          </div>
+        </div>
+
+        <!-- APR Slider -->
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="slider-apr">Interest Rate (APR)</label>
+            <span id="val-apr" class="mono control-value">8.9%</span>
+          </div>
+          <input id="slider-apr" class="ledger-slider" type="range" min="3" max="12" step="0.1" value="8.9">
+        </div>
+
+        <!-- Extra Monthly Principal Slider -->
+        <div class="control-group">
+          <div class="control-header">
+            <label class="control-label" for="slider-extra">Extra Monthly Principal</label>
+            <span id="val-extra" class="mono control-value">+$0 / mo</span>
+          </div>
+          <input id="slider-extra" class="ledger-slider slider-emerald" type="range" min="0" max="300" step="10" value="0">
+          <div id="extra-impact" class="control-subnote">Add extra principal to erase months &amp; interest early.</div>
+        </div>
+      </section>
+
+      <!-- Right Column: KPIs, Amortization Chart, Action Bar -->
+      <section class="panel chart-panel" aria-label="Amortization Schedule &amp; Metrics">
+        <!-- KPI Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card" id="kpi-monthly-card">
+            <div class="kpi-label">Monthly Payment</div>
+            <div id="kpi-monthly" class="mono kpi-val">$465</div>
+            <div id="kpi-monthly-sub" class="kpi-sub">Under $540 cap</div>
+          </div>
+          <div class="kpi-card kpi-interest">
+            <div class="kpi-label">Total Interest</div>
+            <div id="kpi-interest" class="mono kpi-val">$7,390</div>
+            <div id="kpi-interest-sub" class="kpi-sub">Trap baseline</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">True Total Cost</div>
+            <div id="kpi-total" class="mono kpi-val">$35,390</div>
+            <div id="kpi-total-sub" class="kpi-sub">Price + Interest</div>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <div class="kpi-label">Payoff Time</div>
+            <div id="kpi-payoff" class="mono kpi-val">72 mo</div>
+            <div id="kpi-payoff-sub" class="kpi-sub">6.0 years</div>
+          </div>
+        </div>
+
+        <!-- Chart Header -->
+        <div class="chart-toolbar">
+          <div class="chart-title-wrap">
+            <h3 class="chart-title">Principal vs. Interest Schedule</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="swatch swatch-principal"></i>Principal</span>
+              <span class="legend-item"><i class="swatch swatch-extra"></i>Extra</span>
+              <span class="legend-item"><i class="swatch swatch-interest"></i>Interest</span>
+            </div>
+          </div>
+          <div class="chart-mode-toggle" role="group" aria-label="Chart Style">
+            <button id="btn-mode-bars" class="mode-btn active" type="button">Bars</button>
+            <button id="btn-mode-wave" class="mode-btn" type="button">Wave</button>
+          </div>
+        </div>
+
+        <!-- Interactive Chart Canvas -->
+        <div class="chart-stage" id="chart-stage">
+          <canvas id="chart-canvas"></canvas>
+          <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+        </div>
+
+        <!-- Bottom Action Strip -->
+        <div class="action-bar">
+          <div id="audit-verdict" class="verdict-box">
+            <span class="verdict-badge">AUDIT</span>
+            <span id="verdict-text">Compare 36 vs. 72 months to slash hidden interest!</span>
+          </div>
+          <button id="btn-lock-deal" class="btn-primary btn-lock" type="button">
+            LOCK &amp; RUN AUDIT
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Surprise Maintenance Event Modal -->
+  <div id="event-modal" class="overlay modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Surprise Maintenance Event">
+    <div class="modal-card event-card">
+      <div class="event-kicker">⚠ SURPRISE CASH-FLOW EVENT</div>
+      <h2 id="event-title" class="modal-title">Brake Pads &amp; Rotors Needed</h2>
+      <p id="event-desc" class="modal-desc">
+        Midway through your loan term, an unexpected repair bill hits your desk. How will you absorb the cost?
+      </p>
+      <div class="event-numbers">
+        <div class="event-stat">
+          <span>Repair Bill</span>
+          <strong id="event-cost" class="mono text-coral">$740</strong>
+        </div>
+        <div class="event-stat">
+          <span>Emergency Fund</span>
+          <strong id="event-fund" class="mono text-emerald">$4,200</strong>
+        </div>
+      </div>
+      <div id="event-actions" class="event-actions">
+        <button id="btn-use-fund" class="btn-primary" type="button">Pay from Emergency Fund</button>
+        <button id="btn-use-credit" class="btn-danger" type="button" hidden>Put on 19% Credit Card (+Penalty)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deal Complete / Summary Modal -->
+  <div id="summary-modal" class="overlay modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Audit Summary">
+    <div class="modal-card summary-card">
+      <div class="stamp-pill">✓ PAID IN FULL · AUDIT COMPLETE</div>
+      <div class="summary-head-row">
+        <div>
+          <h2 id="summary-title" class="modal-title">2025 Commuter Sedan</h2>
+          <div id="summary-subtitle" class="summary-subtitle">Smart Buyer Audit Passed</div>
+        </div>
+        <div id="summary-grade" class="grade-badge">A+</div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <span>Interest Saved vs. Trap</span>
+          <strong id="sum-saved" class="mono text-emerald">+$4,210</strong>
+        </div>
+        <div class="summary-stat">
+          <span>True Total Cost</span>
+          <strong id="sum-total" class="mono">$31,180</strong>
+        </div>
+        <div class="summary-stat">
+          <span>Time Erased</span>
+          <strong id="sum-time" class="mono text-emerald">24 months</strong>
+        </div>
+        <div class="summary-stat">
+          <span>Remaining Emergency Fund</span>
+          <strong id="sum-fund" class="mono">$3,820</strong>
+        </div>
+      </div>
+
+      <p id="summary-takeaway" class="summary-takeaway">
+        By avoiding the 72-month trap and trimming interest early, you kept thousands in your pocket while staying comfortably under your monthly budget cap.
+      </p>
+
+      <div class="summary-actions">
+        <button id="btn-retry-deal" class="btn-secondary" type="button">Re-Audit Deal</button>
+        <button id="btn-next-deal" class="btn-primary" type="button">Next Deal →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

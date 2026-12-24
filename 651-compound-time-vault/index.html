@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready">
+    <title>Compound Time Vault</title>
+    <link rel="stylesheet" href="src/styles.css">
+  </head>
+  <body>
+    <div id="app" class="app-shell title-mode">
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div class="brand-cluster">
+          <img src="assets/vault_emblem.png" alt="Compound Time Vault" class="brand-icon">
+          <div class="brand-text">
+            <span class="brand-title">COMPOUND TIME VAULT</span>
+            <span class="brand-sub" id="preset-subtitle">40-Year Twin Vault Lab</span>
+          </div>
+        </div>
+
+        <nav class="preset-strip" id="preset-strip" aria-label="Preset Scenarios"></nav>
+
+        <div class="header-actions">
+          <button id="btn-mute" class="action-pill" title="Toggle Audio (M)" aria-label="Toggle Audio">
+            Audio On
+          </button>
+          <button id="btn-reset" class="action-pill" title="Reset Timeline (R)">
+            ↺ Reset
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Workspace -->
+      <main class="workspace">
+        <!-- Left Column: Telemetry + Glowing Dual-Curve Chart + Transport -->
+        <section class="stage-col">
+          <!-- Twin Vault Live Telemetry Strip -->
+          <div class="telemetry-strip">
+            <div class="vault-kpi vault-a" id="kpi-a">
+              <div class="kpi-head">
+                <span class="dot cyan"></span>
+                <span class="kpi-name">VAULT A · EARLY</span>
+                <span class="kpi-r72" id="kpi-r72-a">72÷8.0 = 9.0y</span>
+              </div>
+              <div class="kpi-value" id="kpi-val-a">$0</div>
+              <div class="kpi-sub">
+                <span id="kpi-prin-a">Prin $0</span>
+                <span class="sep">·</span>
+                <span class="pos" id="kpi-int-a">Int +$0</span>
+              </div>
+            </div>
+
+            <div class="timeline-kpi">
+              <div class="year-badge" id="kpi-year">YEAR 0</div>
+              <div class="age-sub" id="kpi-age">AGE 22 · 40-YR RACE</div>
+              <div class="lead-pill" id="kpi-lead">READY</div>
+            </div>
+
+            <div class="vault-kpi vault-b" id="kpi-b">
+              <div class="kpi-head">
+                <span class="dot amber"></span>
+                <span class="kpi-name">VAULT B · LATE</span>
+                <span class="kpi-r72" id="kpi-r72-b">72÷8.0 = 9.0y</span>
+              </div>
+              <div class="kpi-value" id="kpi-val-b">$0</div>
+              <div class="kpi-sub">
+                <span id="kpi-prin-b">Prin $0</span>
+                <span class="sep">·</span>
+                <span class="pos" id="kpi-int-b">Int +$0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart Stage -->
+          <div class="chart-frame" id="chart-frame">
+            <canvas id="chart-canvas"></canvas>
+
+            <!-- Legend Chip Overlay -->
+            <div class="chart-legend" id="chart-legend">
+              <span class="leg-item"><i class="sw cyan"></i>Vault A</span>
+              <span class="leg-item"><i class="sw amber"></i>Vault B</span>
+              <span class="leg-item" id="leg-principal"><i class="sw dashed"></i>Principal</span>
+              <span class="leg-item hidden" id="leg-simple"><i class="sw violet"></i>Simple Int.</span>
+            </div>
+
+            <!-- Interactive Hover Tooltip -->
+            <div class="chart-tooltip hidden" id="chart-tooltip"></div>
+
+            <!-- Sudden Rate Shock Alert Banner -->
+            <div class="shock-banner hidden" id="shock-banner" role="alert">
+              <div class="shock-icon">⚠</div>
+              <div class="shock-body">
+                <div class="shock-title" id="shock-title">MARKET RATE SHOCK</div>
+                <div class="shock-desc" id="shock-desc"></div>
+              </div>
+              <button class="shock-resume-btn" id="btn-shock-resume">
+                Recalibrated · Resume ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- Transport & Overlay Controls -->
+          <div class="transport-bar">
+            <div class="transport-left">
+              <button id="btn-play" class="play-btn" title="Play / Pause (Space)">
+                ▶ Play
+              </button>
+              <button id="btn-speed" class="ctrl-btn" title="Simulation Speed">
+                1×
+              </button>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input type="range" id="timeline-scrubber" min="0" max="480" step="1" value="0" aria-label="Timeline Year Scrubber">
+              <div class="scrubber-labels">
+                <span>Yr 0 (22)</span>
+                <span id="scrub-current">Year 0.0</span>
+                <span>Yr 40 (62)</span>
+              </div>
+            </div>
+
+            <div class="transport-toggles">
+              <button id="toggle-principal" class="chip-toggle active" title="Toggle Principal Baseline">
+                Principal
+              </button>
+              <button id="toggle-simple" class="chip-toggle" title="Toggle Simple vs. Compound">
+                Simple
+              </button>
+              <button id="toggle-shocks" class="chip-toggle" title="Toggle Rate Drop Shocks">
+                Rate Shock
+              </button>
+              <button id="btn-snapshot" class="chip-action" title="Capture Snapshot Card (S)">
+                + Snap
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Column: Vault Calibration Controls + Rule of 72 + Snapshots -->
+        <aside class="control-col">
+          <div class="vault-tabs" role="tablist">
+            <button class="vault-tab active cyan" id="tab-vault-a" role="tab" aria-selected="true">
+              <span class="tab-label">Vault A</span>
+              <span class="tab-meta" id="tab-meta-a">$250/mo · 8%</span>
+            </button>
+            <button class="vault-tab amber" id="tab-vault-b" role="tab" aria-selected="false">
+              <span class="tab-label">Vault B</span>
+              <span class="tab-meta" id="tab-meta-b">$550/mo · 8%</span>
+            </button>
+          </div>
+
+          <div class="controls-scroll">
+            <div class="control-card" id="vault-control-card">
+              <div class="slider-group">
+                <div class="slider-row">
+                  <label for="slider-deposit">Monthly Deposit</label>
+                  <output id="out-deposit">$250</output>
+                </div>
+                <input type="range" id="slider-deposit" min="50" max="2000" step="25" value="250">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-row">
+                  <label for="slider-apy">Annual Yield (APY)</label>
+                  <output id="out-apy">8.0%</output>
+                </div>
+                <input type="range" id="slider-apy" min="1" max="12" step="0.5" value="8">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-row">
+                  <label for="slider-start-age">Start Age</label>
+                  <output id="out-start-age">Age 22 (Yr 0)</output>
+                </div>
+                <input type="range" id="slider-start-age" min="22" max="47" step="1" value="22">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-row">
+                  <label>Compounding Frequency</label>
+                </div>
+                <div class="freq-grid" id="freq-grid">
+                  <button class="freq-btn" data-freq="annual">Annual</button>
+                  <button class="freq-btn" data-freq="quarterly">Quarterly</button>
+                  <button class="freq-btn active" data-freq="monthly">Monthly</button>
+                  <button class="freq-btn" data-freq="daily">Daily</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rule of 72 Insight Card -->
+            <div class="r72-card">
+              <div class="r72-head">
+                <span>RULE OF 72 DOUBLING</span>
+                <span class="r72-formula" id="r72-formula">72 ÷ 8.0 = 9.0 yrs</span>
+              </div>
+              <p class="r72-note" id="r72-note">
+                Money doubles ~4.4 times over 40 years starting at Age 22.
+              </p>
+            </div>
+
+            <!-- Snapshot Cards Feed -->
+            <div class="snapshots-panel">
+              <div class="snap-header">
+                <span>SNAPSHOT CARDS</span>
+                <span class="snap-count" id="snap-count">0</span>
+              </div>
+              <div class="snap-list" id="snap-list">
+                <div class="snap-empty">
+                  Milestones &amp; crossovers auto-capture here.
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Title Overlay (Rendered over live animated dual-curve background) -->
+      <div class="overlay-backdrop" id="title-overlay">
+        <div class="title-card">
+          <img src="assets/vault_emblem.png" alt="Compound Time Vault Emblem" class="title-emblem">
+          <h1 class="title-heading">COMPOUND TIME VAULT</h1>
+          <p class="title-tagline">
+            Race twin savings vaults across 40 years. Discover why starting early
+            with exponential compounding crushes larger late deposits.
+          </p>
+          <div class="title-pills">
+            <span>⚡ Live Dual Curves</span>
+            <span>✦ Rule-of-72 Badges</span>
+            <span>⚠ Rate Drop Shocks</span>
+          </div>
+          <button id="btn-start-game" class="primary-cta">
+            LAUNCH VAULT LAB ▶
+          </button>
+          <div class="title-hint" id="title-hint">
+            Adjust deposits, APY &amp; compounding live · Press SPACE to Play/Pause
+          </div>
+        </div>
+      </div>
+
+      <!-- 40-Year Completion Summary Overlay -->
+      <div class="overlay-backdrop hidden" id="summary-overlay">
+        <div class="summary-card">
+          <div class="summary-top">
+            <div>
+              <div class="summary-kicker">40-YEAR VAULT AUDIT COMPLETE</div>
+              <h2 class="summary-title" id="summary-winner">Vault A Wins!</h2>
+            </div>
+            <div class="grade-badge" id="summary-grade">S</div>
+          </div>
+
+          <div class="summary-grid" id="summary-grid"></div>
+
+          <div class="summary-insight" id="summary-insight"></div>
+
+          <div class="summary-actions">
+            <button id="btn-summary-inspect" class="secondary-cta">
+              Inspect Chart
+            </button>
+            <button id="btn-summary-shock" class="secondary-cta amber-cta">
+              Try Rate Shock ⚠
+            </button>
+            <button id="btn-summary-replay" class="primary-cta">
+              Run Again ↺
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

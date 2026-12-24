@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Shrinkflation Shelf Audit</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #fffbf2;
+      --paper: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
+      --teal: #0d9488;
+      --amber: #f59e0b;
+      --amber-dark: #b45309;
+      --coral: #ef4444;
+      --coral-dark: #b91c1c;
+      --sky: #0284c7;
+      --border: #cbd5e1;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e6f4ef;
+      font-family: 'Varela Round', system-ui, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #phaser-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    #ui-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TOP HUD ================= */
+    #top-hud {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 251, 242, 0.94);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 0 rgba(30, 41, 59, 0.18), var(--shadow);
+      backdrop-filter: blur(6px);
+      margin-left: 52px; /* Safe clearance for top-left host play button */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .hud-pill.aisle-pill {
+      background: #ccfbf1;
+      border-color: var(--teal);
+      color: #115e59;
+      font-family: 'Lilita One', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.4px;
+      font-weight: 400;
+    }
+
+    .budget-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 155px;
+    }
+
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .budget-label {
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    .mono {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+    }
+
+    .budget-val {
+      font-size: 15px;
+      color: var(--emerald-dark);
+    }
+
+    .budget-val.low {
+      color: var(--coral-dark);
+    }
+
+    .budget-bar-bg {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid var(--ink);
+    }
+
+    .budget-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .budget-bar-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    .budget-bar-fill.danger {
+      background: linear-gradient(90deg, #ef4444, #f87171);
+    }
+
+    .timer-pill {
+      background: #fef3c7;
+      border-color: var(--amber);
+      color: #92400e;
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+    }
+
+    .timer-pill.urgent {
+      background: #fee2e2;
+      border-color: var(--coral);
+      color: var(--coral-dark);
+      animation: pulse-urgent 0.7s infinite alternate;
+    }
+
+    @keyframes pulse-urgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .rating-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      font-family: 'Lilita One', sans-serif;
+      font-size: 20px;
+      color: #fff;
+      background: var(--emerald);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .rating-badge.grade-A { background: var(--teal); }
+    .rating-badge.grade-B { background: var(--amber); color: var(--ink); }
+    .rating-badge.grade-C { background: var(--coral); }
+
+    .hud-btn {
+      min-width: 44px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: 'Varela Round', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 0 var(--ink);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .hud-btn.active {
+      background: #fef08a;
+    }
+
+    /* ================= HINT & FEEDBACK BANNER ================= */
+    #mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: auto;
+      pointer-events: none;
+    }
+
+    #hint-strip {
+      pointer-events: auto;
+      background: rgba(254, 249, 195, 0.96);
+      border: 2px solid var(--amber-dark);
+      color: #78350f;
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 13px;
+      max-width: 680px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    #feedback-toast {
+      background: rgba(30, 41, 59, 0.95);
+      color: #fff;
+      border: 2.5px solid #fff;
+      border-radius: 14px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 620px;
+      box-shadow: var(--shadow);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #feedback-toast.good {
+      background: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    #feedback-toast.bad {
+      background: #991b1b;
+      border-color: #fca5a5;
+    }
+
+    /* ================= SHELF PRODUCT DOCK ================= */
+    #shelf-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .product-card {
+      position: relative;
+      background: rgba(255, 251, 242, 0.96);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 5px 0 rgba(30, 41, 59, 0.22), var(--shadow);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .product-card.scanned {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22), 0 5px 0 rgba(30, 41, 59, 0.22);
+    }
+
+    .product-card.best-scanned {
+      border-color: var(--emerald);
+      background: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 5px 0 rgba(4, 120, 87, 0.3);
+    }
+
+    .product-card.trap-scanned {
+      border-color: var(--coral);
+      background: #fef2f2;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-thumb-wrap {
+      width: 58px;
+      height: 68px;
+      flex-shrink: 0;
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 3px;
+    }
+
+    .card-thumb-wrap img {
+      width: 100%;
+      height: 148%;
+      object-fit: contain;
+      object-position: bottom center;
+      display: block;
+    }
+
+    .card-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .card-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .promo-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      background: #fef08a;
+      color: #854d0e;
+      border: 1.5px solid #ca8a04;
+    }
+
+    .promo-tag.shrink-revealed {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: var(--coral);
+    }
+
+    .card-name {
+      font-family: 'Lilita One', sans-serif;
+      font-size: 18px;
+      line-height: 1.15;
+      color: var(--ink);
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .price-weight-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 5px 9px;
+    }
+
+    .card-price {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .card-weight {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Live unit price scale bar inside card */
+    .unit-bar-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .unit-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .unit-bar-label .unit-val {
+      font-family: 'Space Mono', monospace;
+      color: var(--ink);
+    }
+
+    .unit-bar-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid #94a3b8;
+    }
+
+    .unit-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--sky);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+
+    .unit-bar-fill.best { background: var(--emerald); }
+    .unit-bar-fill.mid { background: var(--amber); }
+    .unit-bar-fill.worst { background: var(--coral); }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .btn-scan, .btn-pick {
+      min-height: 42px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      font-family: 'Lilita One', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.08s ease;
+    }
+
+    .btn-scan:active, .btn-pick:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .btn-scan {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .btn-pick {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    /* ================= MODALS (TITLE / COUPON / SUMMARY) ================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(3px);
+      z-index: 30;
+    }
+
+    .modal-card {
+      background: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      padding: 22px 26px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      box-shadow: 0 10px 0 rgba(30, 41, 59, 0.28), 0 20px 50px rgba(15, 23, 42, 0.32);
+      text-align: center;
+    }
+
+    .title-kicker {
+      display: inline-block;
+      background: #fef08a;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .game-title {
+      font-family: 'Lilita One', sans-serif;
+      font-size: clamp(32px, 5vw, 46px);
+      line-height: 1.05;
+      margin: 0 0 8px 0;
+      color: var(--ink);
+      text-shadow: 0 3px 0 #fef08a;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.4;
+      color: #334155;
+      margin: 0 0 16px 0;
+    }
+
+    .brief-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .brief-pill {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: #334155;
+    }
+
+    .brief-pill strong {
+      display: block;
+      font-family: 'Lilita One', sans-serif;
+      font-size: 15px;
+      color: var(--teal);
+      margin-bottom: 2px;
+      font-weight: 400;
+    }
+
+    .high-score-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ecfdf5;
+      border: 2px solid var(--emerald);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--emerald-dark);
+      margin-bottom: 16px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 12px 30px;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+      background: var(--emerald);
+      color: #ffffff;
+      font-family: 'Lilita One', sans-serif;
+      font-size: 23px;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      background: #059669;
+    }
+
+    .cta-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* ================= COUPON STACKER ================= */
+    .coupon-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .coupon-ticket {
+      position: relative;
+      background: #fffbeb;
+      border: 2.5px dashed var(--amber-dark);
+      border-radius: 14px;
+      padding: 14px 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .coupon-ticket:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #fef3c7;
+    }
+
+    .coupon-ticket.used {
+      opacity: 0.55;
+      background: #e2e8f0;
+      border-color: #94a3b8;
+      cursor: default;
+    }
+
+    .coupon-ticket .coupon-big {
+      font-family: 'Lilita One', sans-serif;
+      font-size: 28px;
+      color: var(--coral-dark);
+      line-height: 1.1;
+    }
+
+    .coupon-ticket .coupon-desc {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    .receipt-box {
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 16px;
+      text-align: left;
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      line-height: 1.65;
+      margin: 12px 0;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .receipt-line.discount {
+      color: var(--emerald-dark);
+    }
+
+    .receipt-line.total {
+      border-top: 2px dashed #94a3b8;
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .coupon-result-msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .coupon-result-msg.good {
+      background: #dcfce7;
+      color: #166534;
+      border: 2px solid #22c55e;
+    }
+
+    .coupon-result-msg.suboptimal {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #ef4444;
+    }
+
+    /* ================= AUDIT SUMMARY RECEIPT ================= */
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .summary-grade-big {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      border: 3px solid var(--ink);
+      font-family: 'Lilita One', sans-serif;
+      font-size: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: var(--emerald);
+      box-shadow: 0 4px 0 var(--ink);
+    }
+
+    .summary-grade-big.grade-A { background: var(--teal); }
+    .summary-grade-big.grade-B { background: var(--amber); color: var(--ink); }
+    .summary-grade-big.grade-C { background: var(--coral); }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .stat-tile {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .stat-tile .stat-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .stat-tile .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .audit-log {
+      max-height: 150px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    .audit-log-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      gap: 8px;
+    }
+
+    .audit-log-row:last-child { border-bottom: none; }
+    .log-ok { color: var(--emerald-dark); font-weight: 700; }
+    .log-trap { color: var(--coral-dark); font-weight: 700; }
+
+    /* ================= MOBILE LANDSCAPE & NARROW RESPONSIVE ================= */
+    @media (max-height: 480px) {
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      #top-hud {
+        padding: 4px 10px;
+        gap: 6px;
+        border-radius: 12px;
+        margin-left: 48px;
+      }
+      .hud-pill {
+        padding: 3px 7px;
+        font-size: 12px;
+      }
+      .hud-pill.aisle-pill {
+        font-size: 14px;
+      }
+      .budget-box {
+        min-width: 115px;
+      }
+      .budget-val { font-size: 13px; }
+      .timer-pill { font-size: 13px; }
+      .rating-badge { width: 28px; height: 28px; font-size: 16px; }
+      .hud-btn { min-height: 32px; min-width: 36px; padding: 4px 8px; font-size: 12px; }
+      #shelf-dock {
+        gap: 8px;
+      }
+      .product-card {
+        padding: 6px 8px;
+        gap: 4px;
+        border-radius: 12px;
+      }
+      .card-thumb-wrap {
+        width: 42px;
+        height: 48px;
+      }
+      .card-name { font-size: 14px; }
+      .card-price { font-size: 16px; }
+      .card-weight { font-size: 12px; }
+      .price-weight-row { padding: 3px 6px; }
+      .btn-scan, .btn-pick { min-height: 36px; font-size: 13px; }
+      .modal-card { padding: 14px 18px; }
+      .game-title { font-size: 28px; }
+      .brief-pills { margin-bottom: 10px; }
+      .cta-btn { min-height: 44px; font-size: 19px; padding: 8px 22px; }
+    }
+
+    @media (max-width: 760px) {
+      #top-hud {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .budget-box {
+        min-width: 120px;
+      }
+      #shelf-dock {
+        gap: 7px;
+      }
+      .card-thumb-wrap {
+        width: 44px;
+        height: 52px;
+      }
+      .card-name {
+        font-size: 15px;
+      }
+      .card-price {
+        font-size: 16px;
+      }
+      .card-actions {
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container"></div>
+
+    <div id="ui-overlay">
+      <!-- TOP HUD -->
+      <div id="top-hud" class="hidden">
+        <div class="hud-group">
+          <div id="hud-aisle" class="hud-pill aisle-pill">AISLE 1/6 · CEREAL</div>
+          <div class="budget-box">
+            <div class="budget-row">
+              <span class="budget-label">Budget Left</span>
+              <span id="hud-budget-val" class="mono budget-val">$32.00</span>
+            </div>
+            <div class="budget-bar-bg">
+              <div id="hud-budget-bar" class="budget-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div id="hud-timer" class="hud-pill timer-pill">02:00</div>
+          <div class="hud-pill" title="Current Savings Rating">
+            <span style="font-size:11px;color:#64748b;text-transform:uppercase;">Grade</span>
+            <span id="hud-rating" class="rating-badge">S</span>
+          </div>
+          <button id="btn-hint" class="hud-btn" type="button" aria-label="Toggle math hint">? HINT</button>
+          <button id="btn-mute" class="hud-btn" type="button" aria-label="Toggle audio">SFX ON</button>
+        </div>
+      </div>
+
+      <!-- MID BANNERS -->
+      <div id="mid-banners">
+        <div id="hint-strip" class="hidden"></div>
+        <div id="feedback-toast" class="hidden"></div>
+      </div>
+
+      <!-- BOTTOM SHELF PRODUCT DOCK -->
+      <div id="shelf-dock" class="hidden"></div>
+    </div>
+
+    <!-- TITLE / AUDIT BRIEF MODAL -->
+    <div id="title-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="title-kicker">Consumer Math Audit</div>
+        <h1 class="game-title">Shrinkflation Shelf Audit</h1>
+        <p class="title-sub">
+          Compare unit prices per 100g/100ml on the Balance Scale, expose sneaky shrunken packages &amp; bulk traps, and stack coupons in the smartest order!
+        </p>
+        <div class="brief-pills">
+          <div class="brief-pill">
+            <strong>1. Scan &amp; Weigh</strong>
+            Tip the balance scale to compare true cost per 100g/ml.
+          </div>
+          <div class="brief-pill">
+            <strong>2. Spot Traps</strong>
+            Watch out for pricey "Family Size" &amp; shrunken net weights.
+          </div>
+          <div class="brief-pill">
+            <strong>3. Stack Coupons</strong>
+            Apply % OFF and $ OFF in the right order to maximize savings.
+          </div>
+        </div>
+        <div id="title-highscore" class="high-score-bar hidden"></div>
+        <div>
+          <button id="btn-start" class="cta-btn" type="button">START AUDIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUPON STACKING MODAL -->
+    <div id="coupon-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="title-kicker" id="coupon-kicker">Mid-Cart Express Coupon</div>
+        <h2 class="game-title" style="font-size:28px;" id="coupon-title">Stack Your Coupons!</h2>
+        <p class="title-sub" id="coupon-sub">
+          Tap the coupons in the order that saves you the MOST money on your receipt.
+        </p>
+
+        <div id="coupon-grid" class="coupon-grid"></div>
+        <div id="coupon-receipt" class="receipt-box"></div>
+        <div id="coupon-result" class="coupon-result-msg hidden"></div>
+
+        <button id="btn-coupon-continue" class="cta-btn hidden" type="button">CONTINUE</button>
+      </div>
+    </div>
+
+    <!-- AUDIT SUMMARY RECEIPT MODAL -->
+    <div id="summary-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="summary-header">
+          <div>
+            <div class="title-kicker" id="summary-kicker">WEEK 1 AUDIT COMPLETE</div>
+            <h2 class="game-title" style="font-size:30px;margin:0;" id="summary-headline">Smart Shopper!</h2>
+          </div>
+          <div id="summary-grade" class="summary-grade-big">S</div>
+        </div>
+
+        <div class="summary-stats">
+          <div class="stat-tile">
+            <div id="stat-saved" class="stat-num">$0.00</div>
+            <div class="stat-lbl">Budget Left</div>
+          </div>
+          <div class="stat-tile">
+            <div id="stat-traps" class="stat-num">6/6</div>
+            <div class="stat-lbl">Best Deals</div>
+          </div>
+          <div class="stat-tile">
+            <div id="stat-score" class="stat-num">0</div>
+            <div class="stat-lbl">Audit Score</div>
+          </div>
+        </div>
+
+        <div id="summary-log" class="audit-log"></div>
+
+        <button id="btn-next-week" class="cta-btn" type="button">NEXT WEEK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

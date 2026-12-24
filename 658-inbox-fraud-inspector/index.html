@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready">
+    <title>Inbox Fraud Inspector</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <div id="app" class="hidden-behind">
+      <!-- TOP HUD HEADER -->
+      <header class="hud-bar">
+        <div class="brand-group">
+          <img class="brand-emblem" src="assets/sprites/shield_emblem.png" alt="Shield Emblem">
+          <div>
+            <div class="brand-title">INBOX FRAUD INSPECTOR</div>
+            <div class="brand-phase" id="hud-phase">PHASE 1 • MORNING TRIAGE</div>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill">
+            <span class="stat-label">SHIFT CLOCK</span>
+            <span class="stat-value cyan" id="hud-clock">03:00</span>
+          </div>
+
+          <div class="stat-pill trust-pill">
+            <div class="trust-row">
+              <span class="stat-label">TRUST</span>
+              <span class="stat-value emerald" id="hud-trust">100%</span>
+            </div>
+            <div class="trust-bar-track">
+              <div class="trust-bar-fill" id="hud-trust-bar"></div>
+            </div>
+          </div>
+
+          <div class="stat-pill">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+
+          <div class="stat-pill">
+            <span class="stat-label">STREAK</span>
+            <span class="stat-value amber" id="hud-streak">0x</span>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button type="button" class="icon-btn active" id="btn-magnifier" title="Toggle Metadata Magnifier (M)">
+            LENS: ON
+          </button>
+          <button type="button" class="icon-btn" id="btn-help" title="How to Play">?</button>
+          <button type="button" class="icon-btn" id="btn-mute" title="Toggle Sound">SFX</button>
+        </div>
+      </header>
+
+      <!-- WORKSPACE SPLIT -->
+      <main class="workspace">
+        <!-- LEFT: INBOX QUEUE -->
+        <aside class="queue-panel" aria-label="Incoming Messages Queue">
+          <div class="panel-header">
+            <span class="panel-title">INBOX QUEUE</span>
+            <span class="queue-badge" id="queue-count">0</span>
+          </div>
+          <div class="queue-list" id="queue-list">
+            <div class="queue-empty">Waiting for incoming messages...</div>
+          </div>
+        </aside>
+
+        <!-- RIGHT: EVIDENCE INSPECTOR -->
+        <section class="inspector-panel" aria-label="Message Forensic Inspector">
+          <div class="inspector-meta-bar">
+            <div class="inspector-meta-left">
+              <span class="cat-tag cat-bank" id="msg-cat-tag">BANK ALERT</span>
+              <span class="lens-meta" id="msg-timestamp">09:04 AM</span>
+              <span class="queue-timer" id="msg-timer">35s</span>
+            </div>
+            <span class="scan-progress-pill" id="scan-progress">SCANNED 0/3</span>
+          </div>
+
+          <div class="inspector-body-scroll magnifier-cursor" id="inspector-surface">
+            <h2 class="message-subject" id="msg-subject">Select a message to inspect</h2>
+
+            <!-- HOTSPOT 1: SENDER -->
+            <div class="hotspot" id="hs-sender" data-hotspot="sender">
+              <div class="hotspot-top">
+                <span class="hotspot-label">1. SENDER METADATA</span>
+                <span class="hotspot-chip" id="chip-sender">SWEEP LENS</span>
+              </div>
+              <div class="sender-line">
+                <span class="sender-name" id="msg-sender-name">—</span>
+                <span class="sender-addr" id="msg-sender-addr">—</span>
+              </div>
+            </div>
+
+            <!-- BODY COPY -->
+            <p class="message-body-text" id="msg-body">
+              Sweep your glowing Metadata Magnifier over the Sender Header, Action URL, and Fine Print blocks to uncover spoofed domains or hidden fee traps.
+            </p>
+
+            <!-- HOTSPOT 2: ACTION URL / PAYMENT -->
+            <div class="hotspot" id="hs-link" data-hotspot="link">
+              <div class="hotspot-top">
+                <span class="hotspot-label">2. ACTION LINK / PAYMENT</span>
+                <span class="hotspot-chip" id="chip-link">SWEEP LENS</span>
+              </div>
+              <div class="action-link-box">
+                <span class="fake-cta-pill" id="msg-action-label">Verify Link</span>
+                <span class="action-url-text" id="msg-action-url">—</span>
+              </div>
+            </div>
+
+            <!-- HOTSPOT 3: FINE PRINT / URGENCY -->
+            <div class="hotspot" id="hs-fineprint" data-hotspot="fineprint">
+              <div class="hotspot-top">
+                <span class="hotspot-label">3. FINE PRINT &amp; DISCLOSURES</span>
+                <span class="hotspot-chip" id="chip-fineprint">SWEEP LENS</span>
+              </div>
+              <p class="fineprint-text" id="msg-fineprint">—</p>
+            </div>
+          </div>
+
+          <!-- LIVE FORENSIC LENS READOUT -->
+          <div class="lens-readout" id="lens-readout">
+            <div class="lens-readout-top">
+              <span class="lens-title" id="lens-title">METADATA MAGNIFIER READY</span>
+              <span class="lens-meta" id="lens-meta">Sweep over any highlighted block above</span>
+            </div>
+            <div class="lens-url-line" id="lens-url"></div>
+            <div class="lens-detail" id="lens-detail">
+              Inspect domains, DKIM authentication, and buried fee clauses before deciding.
+            </div>
+          </div>
+
+          <!-- DECISION ACTION BAR -->
+          <div class="decision-bar">
+            <button type="button" class="action-btn btn-quarantine" id="btn-quarantine">
+              QUARANTINE SCAM <span class="key-hint">Q</span>
+            </button>
+            <button type="button" class="action-btn btn-approve" id="btn-approve">
+              APPROVE LEGIT <span class="key-hint">A</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- DEBRIEF TOAST -->
+    <div class="debrief-toast" id="debrief-toast" role="status" aria-live="polite">
+      <span class="debrief-tag" id="debrief-tag">VERDICT</span>
+      <span id="debrief-text"></span>
+    </div>
+
+    <!-- TITLE OVERLAY -->
+    <div class="overlay" id="title-overlay">
+      <div class="overlay-card">
+        <img class="overlay-emblem" src="assets/sprites/shield_emblem.png" alt="Inbox Fraud Inspector Shield">
+        <div class="overlay-kicker">CIVIC CONSUMER PROTECTION DESK</div>
+        <h1 class="overlay-title">INBOX FRAUD INSPECTOR</h1>
+        <p class="overlay-subtitle" id="title-subtitle">
+          Sweep the glowing Metadata Magnifier over sender URLs, payment requests, and fine-print footnotes. Quarantine digital scams and approve legitimate notices before the 3-minute shift ends.
+        </p>
+
+        <div class="how-grid">
+          <div class="how-step">
+            <span class="how-step-num">1. SWEEP LENS</span>
+            <span class="how-step-text" id="step1-copy">Move pointer over Sender, URL &amp; Fine Print hotspots to reveal forensic metadata.</span>
+          </div>
+          <div class="how-step">
+            <span class="how-step-num">2. SPOT TRAPS</span>
+            <span class="how-step-text">Watch for spoofed domains (rn/m, lc/k), fake .gov subdomains, and hidden APR/auto-renew clauses.</span>
+          </div>
+          <div class="how-step">
+            <span class="how-step-num">3. DECIDE FAST</span>
+            <span class="how-step-text">Quarantine scams &amp; approve real notices before countdowns expire. Protect Reputation Trust!</span>
+          </div>
+        </div>
+
+        <button type="button" class="primary-cta" id="btn-start">START SHIFT</button>
+        <div class="record-line" id="title-record">HIGH SCORE: 0</div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div class="overlay hidden" id="help-overlay">
+      <div class="overlay-card">
+        <div class="overlay-kicker">ANALYST FIELD MANUAL</div>
+        <h2 class="overlay-title">HOW TO INSPECT</h2>
+        <div class="how-grid">
+          <div class="how-step">
+            <span class="how-step-num">SPOOFED DOMAINS</span>
+            <span class="how-step-text">Check exact spelling right before .com/.org/.gov. Beware "rn" for "m", "lc" for "k", or "vaultbank.com.verify.cc".</span>
+          </div>
+          <div class="how-step">
+            <span class="how-step-num">FINE PRINT TRAPS</span>
+            <span class="how-step-text">Even real domains can hide predatory 39.9% APR, impossible cancel rules, or recurring $49/mo charges.</span>
+          </div>
+          <div class="how-step">
+            <span class="how-step-num">CONTROLS</span>
+            <span class="how-step-text">Sweep/tap hotspots to scan (+25 bonus each). Press Q to Quarantine, A to Approve, M to toggle Lens.</span>
+          </div>
+        </div>
+        <button type="button" class="primary-cta" id="btn-close-help">RESUME SHIFT</button>
+      </div>
+    </div>
+
+    <!-- END / SHIFT SUMMARY OVERLAY -->
+    <div class="overlay hidden" id="end-overlay">
+      <div class="overlay-card">
+        <div class="overlay-kicker" id="end-kicker">SHIFT REPORT</div>
+        <h2 class="overlay-title" id="end-title">WORKDAY COMPLETE</h2>
+        <div class="rank-badge" id="end-rank">RANK S • ELITE ANALYST</div>
+        <p class="overlay-subtitle" id="end-subtitle">
+          Great work protecting consumers from phishing and predatory traps.
+        </p>
+
+        <div class="summary-grid">
+          <div class="summary-cell">
+            <div class="summary-cell-label">FINAL SCORE</div>
+            <div class="summary-cell-val" id="sum-score">0</div>
+          </div>
+          <div class="summary-cell">
+            <div class="summary-cell-label">ACCURACY</div>
+            <div class="summary-cell-val" id="sum-accuracy">100%</div>
+          </div>
+          <div class="summary-cell">
+            <div class="summary-cell-label">SCAMS CAUGHT</div>
+            <div class="summary-cell-val" id="sum-scams">0</div>
+          </div>
+          <div class="summary-cell">
+            <div class="summary-cell-label">LEGIT APPROVED</div>
+            <div class="summary-cell-val" id="sum-legit">0</div>
+          </div>
+          <div class="summary-cell">
+            <div class="summary-cell-label">MISTAKES / MISSED</div>
+            <div class="summary-cell-val" id="sum-mistakes">0</div>
+          </div>
+          <div class="summary-cell">
+            <div class="summary-cell-label">BEST STREAK</div>
+            <div class="summary-cell-val" id="sum-streak">0x</div>
+          </div>
+        </div>
+
+        <button type="button" class="primary-cta" id="btn-replay">START NEW SHIFT</button>
+      </div>
+    </div>
+
+    <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

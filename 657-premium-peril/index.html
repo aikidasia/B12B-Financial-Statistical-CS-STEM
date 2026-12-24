@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Premium &amp; Peril — Insurance Deductible &amp; Risk-Pool Planner</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-navy: #0c1524;
+      --panel-bg: rgba(15, 25, 42, 0.88);
+      --panel-solid: #111c30;
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --brass: #e2b354;
+      --teal: #2dd4bf;
+      --sky: #38bdf8;
+      --coral: #f45b69;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-ui: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      --font-num: 'SpaceMono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-navy);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .num {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(12, 21, 36, 0.48) 0%, rgba(8, 14, 26, 0.86) 100%);
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(13, 23, 40, 0.92);
+      border: 1.5px solid rgba(226, 179, 84, 0.55);
+      border-radius: 16px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-emblem {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 6px 14px rgba(226, 179, 84, 0.35));
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-size: clamp(32px, 5vw, 44px);
+      line-height: 1.05;
+      margin: 0 0 10px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-heading span {
+      color: var(--brass);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 18px;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.6px;
+      color: #0b1322;
+      background: linear-gradient(135deg, #f3cd75 0%, #e2b354 55%, #ca9534 100%);
+      padding: 13px 28px;
+      min-height: 46px;
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(226, 179, 84, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 9px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-chip {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 106px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.25;
+    }
+
+    .hud-value.good { color: var(--teal); }
+    .hud-value.warn { color: var(--amber); }
+    .hud-value.danger { color: var(--coral); }
+    .hud-value.brass { color: var(--brass); }
+
+    /* Shield Meter Chip */
+    .shield-meter-chip {
+      min-width: 180px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.95);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), var(--sky));
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .meter-fill.warn {
+      background: linear-gradient(90deg, var(--amber), #fbbf24);
+    }
+
+    .meter-fill.danger {
+      background: linear-gradient(90deg, var(--coral), #fb7185);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: #f8fafc;
+      border-radius: 10px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--brass);
+    }
+
+    /* Main Workspace Layout: Left Tier Panel | Open Center Canvas | Right Savings & Action Panel */
+    #workspace-row {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 12px;
+      margin-top: 10px;
+      min-height: 0;
+    }
+
+    .side-panel {
+      width: 300px;
+      max-width: 31vw;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--brass);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 6px;
+    }
+
+    /* Tier Cards */
+    .tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tier-card {
+      position: relative;
+      text-align: left;
+      width: 100%;
+      background: rgba(20, 32, 54, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      border-radius: 11px;
+      padding: 9px 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      font-family: var(--font-ui);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .tier-card:hover:not(:disabled) {
+      border-color: rgba(226, 179, 84, 0.6);
+      background: rgba(26, 42, 70, 0.92);
+    }
+
+    .tier-card.selected {
+      border-color: var(--teal);
+      background: rgba(20, 48, 66, 0.92);
+      box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35), 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .tier-card.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+      border-color: rgba(244, 91, 105, 0.45);
+    }
+
+    .tier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .tier-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tier-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tier-dot.bronze { background: #cd7f32; box-shadow: 0 0 6px #cd7f32; }
+    .tier-dot.silver { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+    .tier-dot.gold { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+
+    .tier-name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .tier-premium {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brass);
+    }
+
+    .tier-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .tier-stat-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .tier-stat-k {
+      color: var(--text-muted);
+    }
+
+    .tier-badge {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(244, 91, 105, 0.2);
+      color: #fda4af;
+      border: 1px solid rgba(244, 91, 105, 0.45);
+    }
+
+    /* Right Panel: Budget, Savings Slider, Forecast, Action */
+    .outlook-box {
+      background: rgba(15, 33, 54, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: #dbeafe;
+    }
+
+    .outlook-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--sky);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .budget-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      background: rgba(10, 18, 32, 0.6);
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.9);
+      color: #fff;
+      font-family: var(--font-num);
+      font-size: 16px;
+      font-weight: 700;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      border-color: var(--teal);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--teal);
+      height: 8px;
+      cursor: pointer;
+    }
+
+    .forecast-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .forecast-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(20, 32, 54, 0.85);
+      color: #cbd5e1;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 4px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .forecast-btn.selected {
+      background: rgba(45, 212, 191, 0.2);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .strain-banner {
+      background: rgba(244, 91, 105, 0.16);
+      border: 1px solid rgba(244, 91, 105, 0.5);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 12px;
+      color: #fecdd3;
+      line-height: 1.3;
+    }
+
+    #sim-action-btn {
+      width: 100%;
+      margin-top: auto;
+    }
+
+    /* Center Status Pill during simulation */
+    #sim-status-banner {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(13, 23, 40, 0.92);
+      border: 1px solid rgba(226, 179, 84, 0.5);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Modals (Micro-Event, Year Summary, End-of-Run Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(6, 11, 20, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #101b2e;
+      border: 1.5px solid rgba(226, 179, 84, 0.5);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-card.wide {
+      max-width: 720px;
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #fff;
+    }
+
+    .modal-body-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 14px;
+    }
+
+    .math-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13.5px;
+    }
+
+    .math-table tr {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .math-table td {
+      padding: 7px 4px;
+    }
+
+    .math-table td:last-child {
+      text-align: right;
+      font-family: var(--font-num);
+      font-weight: 700;
+    }
+
+    .math-table tr.total-row {
+      border-top: 1.5px solid rgba(226, 179, 84, 0.45);
+      border-bottom: none;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--brass);
+    }
+
+    .math-table tr.shield-row td:last-child {
+      color: var(--teal);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .choice-btn {
+      appearance: none;
+      text-align: left;
+      background: rgba(22, 36, 60, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 11px;
+      padding: 12px;
+      color: #f8fafc;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 48px;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--teal);
+      background: rgba(24, 48, 72, 0.95);
+    }
+
+    .choice-btn.risky {
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .choice-btn.risky:hover {
+      border-color: var(--coral);
+    }
+
+    .choice-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .choice-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Summary Grid & Comparison Table */
+    .summary-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(15, 31, 52, 0.9);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+
+    .grade-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f3cd75, #ca9534);
+      color: #0b1322;
+      font-size: 32px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(226, 179, 84, 0.4);
+    }
+
+    .summary-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+    }
+
+    .kpi-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bonus-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .bonus-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .bonus-tag.missed {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #94a3b8;
+    }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin: 8px 0 14px;
+    }
+
+    .comp-table th {
+      text-align: left;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 6px 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .comp-table th:not(:first-child),
+    .comp-table td:not(:first-child) {
+      text-align: right;
+      font-family: var(--font-num);
+    }
+
+    .comp-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .comp-table tr.player-row {
+      background: rgba(45, 212, 191, 0.12);
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* Compact Responsive Breakpoints (Editor ~820px & Phone Landscape 844x390) */
+    @media (max-width: 960px), (max-height: 480px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      .hud-chip {
+        padding: 4px 8px;
+        min-width: 82px;
+      }
+      .hud-label { font-size: 9px; }
+      .hud-value { font-size: 13px; }
+      .shield-meter-chip { min-width: 124px; }
+      .side-panel {
+        width: 242px;
+        padding: 8px;
+        gap: 6px;
+      }
+      .tier-card {
+        padding: 6px 8px;
+      }
+      .tier-name { font-size: 13px; }
+      .tier-premium { font-size: 12px; }
+      .tier-stats { font-size: 11px; }
+      .outlook-box { font-size: 11px; padding: 6px 8px; }
+      .budget-rows { font-size: 11.5px; padding: 6px 8px; gap: 3px; }
+      .btn-primary { font-size: 14px; padding: 9px 14px; min-height: 40px; }
+      .title-card { padding: 16px 18px; }
+      .title-emblem { width: 64px; height: 64px; margin-bottom: 6px; }
+      .title-desc { font-size: 13px; margin-bottom: 12px; }
+      .title-pills { margin-bottom: 12px; }
+      .modal-card { padding: 14px 16px; }
+      .modal-title { font-size: 18px; }
+      .choice-grid { grid-template-columns: 1fr; }
+      .actuarial-key { display: none !important; }
+    }
+
+    .actuarial-key {
+      margin-top: auto;
+      background: rgba(10, 18, 32, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .actuarial-key strong {
+      color: var(--teal);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-chip">
+          <span class="hud-label">Timeline</span>
+          <span id="hud-year" class="hud-value brass">Year 1 / 3</span>
+        </div>
+        <div class="hud-chip shield-meter-chip">
+          <span id="hud-shield-label" class="hud-label">Shield Buffer: 100%</span>
+          <div class="meter-track">
+            <div id="hud-shield-fill" class="meter-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-chip">
+          <span class="hud-label">Emergency Fund</span>
+          <span id="hud-savings" class="hud-value good num">$1,500</span>
+        </div>
+        <div class="hud-chip">
+          <span class="hud-label">Strain / Debt</span>
+          <span id="hud-debt" class="hud-value num">$0</span>
+        </div>
+        <div class="hud-chip">
+          <span class="hud-label">Plan Score</span>
+          <span id="hud-score" class="hud-value brass num">650</span>
+        </div>
+        <button id="btn-mute" class="icon-btn interactive" type="button" aria-label="Toggle Sound">🔊 Sound</button>
+      </div>
+    </div>
+
+    <!-- Main Workbench Side Panels (Center left open for Phaser Balance Scale) -->
+    <div id="workspace-row" class="hidden">
+      <!-- Left: Insurance Tier Selector -->
+      <aside id="panel-tiers" class="side-panel interactive">
+        <div class="panel-title">
+          <span>Insurance Tier</span>
+          <span id="tier-year-tag" class="num">YR 1</span>
+        </div>
+        <div id="tier-list" class="tier-list"></div>
+        <div class="actuarial-key">
+          <div><strong>Deductible:</strong> You pay first on major claims.</div>
+          <div><strong>Coinsurance:</strong> Your % share after deductible.</div>
+          <div><strong>OOP Max:</strong> Hard annual cap; insurer pays 100% above it.</div>
+        </div>
+      </aside>
+
+      <!-- Right: Emergency Savings & Forecast -->
+      <aside id="panel-controls" class="side-panel interactive">
+        <div class="panel-title">
+          <span>Risk Workbench</span>
+          <span class="num">$6,600/YR</span>
+        </div>
+
+        <div class="outlook-box">
+          <div id="outlook-title" class="outlook-title">Year 1 Actuarial Outlook</div>
+          <div id="outlook-text">Routine checkups expected.</div>
+        </div>
+
+        <div id="strain-warning" class="strain-banner hidden"></div>
+
+        <div class="budget-rows">
+          <div class="budget-row">
+            <span class="tier-stat-k">Annual Premium</span>
+            <span id="budget-premium" class="num">$2,400</span>
+          </div>
+          <div class="budget-row">
+            <span class="tier-stat-k">Savings Deposit</span>
+            <span id="budget-deposit" class="num" style="color: var(--teal);">$3,400</span>
+          </div>
+          <div class="budget-row">
+            <span class="tier-stat-k">Projected Fund</span>
+            <span id="budget-projected" class="num" style="color: #fff;">$4,900</span>
+          </div>
+          <div class="budget-row">
+            <span class="tier-stat-k">Household Buffer</span>
+            <span id="budget-cushion" class="num" style="color: var(--brass);">$800</span>
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-header">
+            <span>Emergency Fund Allocation</span>
+            <span id="alloc-pct-label" class="num" style="color: var(--teal);">80%</span>
+          </div>
+          <div class="slider-controls">
+            <button id="btn-alloc-down" class="step-btn" type="button" aria-label="Decrease Savings">−</button>
+            <input id="alloc-slider" type="range" min="0" max="100" step="5" value="80" aria-label="Emergency Savings Allocation Percentage">
+            <button id="btn-alloc-up" class="step-btn" type="button" aria-label="Increase Savings">+</button>
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-header">
+            <span>Your Risk Forecast</span>
+            <span style="font-size: 11px; color: var(--text-muted);">+50 Score Bonus</span>
+          </div>
+          <div id="forecast-row" class="forecast-row">
+            <button class="forecast-btn" data-risk="low" type="button">Low Risk</button>
+            <button class="forecast-btn" data-risk="moderate" type="button">Moderate</button>
+            <button class="forecast-btn" data-risk="high" type="button">High Risk</button>
+          </div>
+        </div>
+
+        <button id="sim-action-btn" class="btn-primary" type="button">Simulate Year 1</button>
+      </aside>
+    </div>
+
+    <div id="sim-status-banner" class="hidden">Simulating Year 1...</div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-emblem" src="assets/sprites/scale_base.png" alt="Balance Scale Emblem">
+      <div class="title-kicker">Actuarial Risk-Protection Workbench</div>
+      <h1 class="title-heading">Premium <span>&amp;</span> Peril</h1>
+      <p class="title-desc">
+        Balance fixed insurance premiums against deductibles, coinsurance, out-of-pocket maximums, and liquid emergency savings across three simulated years.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Yr 1: Quiet Year</span>
+        <span class="title-pill">Yr 2: Fender-Bender</span>
+        <span class="title-pill">Yr 3: Hospital Emergency</span>
+      </div>
+      <button id="btn-start-game" class="btn-primary" type="button">Start Planning</button>
+    </div>
+  </div>
+
+  <!-- Pop-Up Micro-Event Modal -->
+  <div id="modal-micro" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="micro-kicker" class="modal-kicker">Unexpected Mid-Year Event</div>
+      <h2 id="micro-title" class="modal-title">Sudden Breakdown</h2>
+      <p id="micro-desc" class="modal-body-text"></p>
+      <div class="budget-rows">
+        <div class="budget-row">
+          <span class="tier-stat-k">Immediate Bill</span>
+          <span id="micro-cost" class="num" style="color: var(--coral); font-size: 16px;">$0</span>
+        </div>
+        <div class="budget-row">
+          <span class="tier-stat-k">Current Emergency Fund</span>
+          <span id="micro-savings" class="num" style="color: var(--teal);">$0</span>
+        </div>
+      </div>
+      <div class="choice-grid">
+        <button id="btn-micro-savings" class="choice-btn" type="button">
+          <span class="choice-title">Pay from Emergency Fund</span>
+          <span id="micro-opt1-sub" class="choice-sub">Use liquid cash reserves to avoid 22% APR debt.</span>
+        </button>
+        <button id="btn-micro-credit" class="choice-btn risky" type="button">
+          <span class="choice-title">Put on High-APR Credit</span>
+          <span id="micro-opt2-sub" class="choice-sub">Preserve cash now, but add 22% APR debt &amp; strain.</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Annual Cost Breakdown Modal -->
+  <div id="modal-year" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="yr-kicker" class="modal-kicker">Year 1 Actuarial Statement</div>
+      <h2 id="yr-title" class="modal-title">Annual Cost Breakdown</h2>
+      <p id="yr-summary-note" class="modal-body-text"></p>
+      <table class="math-table" id="yr-math-table"></table>
+      <div id="yr-badges" class="bonus-strip"></div>
+      <div class="modal-footer">
+        <button id="btn-next-year" class="btn-primary" type="button">Plan Year 2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Run 3-Year Summary Modal -->
+  <div id="modal-end" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-kicker">3-Year Actuarial Audit Complete</div>
+      <h2 class="modal-title">Household Risk-Pool Performance</h2>
+
+      <div class="summary-hero">
+        <div id="end-grade" class="grade-badge">A</div>
+        <div class="summary-kpis">
+          <div class="kpi-box">
+            <span class="hud-label">Total 3-Yr Cost</span>
+            <span id="end-total-cost" class="hud-value brass num">$0</span>
+          </div>
+          <div class="kpi-box">
+            <span class="hud-label">Planning Score</span>
+            <span id="end-score" class="hud-value good num">0</span>
+          </div>
+          <div class="kpi-box">
+            <span class="hud-label">Ending Savings</span>
+            <span id="end-savings" class="hud-value num">$0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="end-bonuses" class="bonus-strip"></div>
+
+      <div class="panel-title" style="margin-top: 4px;">
+        <span>3-Year Strategy Comparison</span>
+        <span style="color: var(--text-muted); font-size: 11px;">Same Events &amp; Bills</span>
+      </div>
+      <table class="comp-table" id="end-comp-table"></table>
+
+      <div class="modal-footer">
+        <button id="btn-play-again" class="btn-primary" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

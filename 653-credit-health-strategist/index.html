@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="portrait">
+  <title>Credit Health Strategist</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1120;
+      --bg-slate: #0f172a;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --panel-elev: rgba(30, 41, 59, 0.82);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-glow: rgba(56, 189, 248, 0.38);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --crimson: #ef4444;
+      --crimson-bright: #f87171;
+      --gold: #eab308;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    /* Main Dashboard Shell */
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    /* Top Command Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      flex-shrink: 0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: #0b1120;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .month-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .month-badge .lbl {
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .month-badge .val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--panel-elev);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.92);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #022c22;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #10b981, #34d399);
+      border-color: #6ee7b7;
+    }
+
+    .btn-primary.paused-active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fbbf24;
+      color: #1c1917;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-cyan {
+      background: rgba(8, 145, 178, 0.24);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #67e8f9;
+    }
+
+    .btn-cyan:hover {
+      background: rgba(8, 145, 178, 0.42);
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.22);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
+
+    .btn-icon {
+      min-width: 36px;
+      padding: 7px 9px;
+    }
+
+    /* APR Hike Alert Banner */
+    .hike-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(153, 27, 27, 0.92), rgba(180, 83, 9, 0.88));
+      border: 1px solid #f87171;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+      flex-shrink: 0;
+      animation: alertPulse 1.4s ease-in-out infinite;
+    }
+
+    .hike-banner.visible {
+      display: flex;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.65); }
+    }
+
+    .hike-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .hike-tag {
+      background: #fef2f2;
+      color: #991b1b;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .hike-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hike-actions .btn {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    /* Main Content Grid */
+    .dashboard-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 10px;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .panel-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--cyan);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Left Column: Credit Health Telemetry */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    /* Credit Score Gauge Card */
+    .score-panel {
+      flex: 0 0 auto;
+    }
+
+    .score-gauge-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .score-svg {
+      width: 220px;
+      height: 116px;
+      overflow: visible;
+    }
+
+    .score-readout {
+      position: absolute;
+      bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .score-num {
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .score-tier-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .score-tier {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .score-delta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-bright);
+    }
+
+    .score-delta.neg {
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--crimson-bright);
+    }
+
+    .fico-factors {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .fico-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    .fico-chip .k {
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .fico-chip .v {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Credit Utilization Gauge */
+    .util-panel {
+      flex: 0 0 auto;
+    }
+
+    .util-header-vals {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .util-pct {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .util-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .util-bar-track {
+      position: relative;
+      width: 100%;
+      height: 16px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: visible;
+    }
+
+    .util-bar-fill {
+      height: 100%;
+      border-radius: 7px;
+      transition: width 0.35s ease, background 0.35s ease;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+    }
+
+    .util-marker {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      z-index: 2;
+    }
+
+    .util-marker.m10 {
+      left: 10%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 6px var(--emerald-bright);
+    }
+
+    .util-marker.m30 {
+      left: 30%;
+      background: var(--amber-bright);
+      box-shadow: 0 0 6px var(--amber-bright);
+    }
+
+    .util-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .util-legend .ideal { color: var(--emerald-bright); }
+    .util-legend .warn { color: var(--amber-bright); }
+
+    /* Payoff & Interest Telemetry Panel */
+    .telemetry-panel {
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .split-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .stat-box .lbl {
+      font-size: 10px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-box .val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .stat-box.principal .val { color: var(--emerald-bright); }
+    .stat-box.interest .val { color: var(--amber-bright); }
+
+    .ratio-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: #0b1120;
+      display: flex;
+      overflow: hidden;
+      margin: 6px 0;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .ratio-principal {
+      background: linear-gradient(90deg, #059669, #22d3ee);
+      transition: width 0.3s ease;
+    }
+
+    .ratio-interest {
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      transition: width 0.3s ease;
+    }
+
+    .sparkline-box {
+      flex: 1;
+      min-height: 54px;
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      padding: 4px 6px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sparkline-svg {
+      width: 100%;
+      flex: 1;
+      min-height: 40px;
+    }
+
+    .projection-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px;
+    }
+
+    .proj-eta {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .proj-eta.trap {
+      background: rgba(239, 68, 68, 0.22);
+      color: var(--crimson-bright);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+
+    .proj-eta.good {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--emerald-bright);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    /* Right Column: 3 Credit Cards + Strategy Deck */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .cards-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .credit-card {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .credit-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--card-accent, #38bdf8);
+    }
+
+    .credit-card.priority {
+      border-color: rgba(34, 211, 238, 0.65);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);
+    }
+
+    .credit-card.hiked {
+      border-color: rgba(248, 113, 113, 0.85);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.35);
+    }
+
+    .credit-card.paid-off {
+      border-color: rgba(52, 211, 153, 0.7);
+      background: linear-gradient(160deg, rgba(6, 78, 59, 0.38), rgba(15, 23, 42, 0.94));
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .card-tag {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .apr-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--amber-bright);
+      flex-shrink: 0;
+    }
+
+    .apr-badge.high {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: var(--crimson-bright);
+    }
+
+    .card-balance-block {
+      margin: 2px 0;
+    }
+
+    .card-balance-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-balance {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .card-limit {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .card-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    .card-status-pill.target {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
+
+    .card-status-pill.paid {
+      background: rgba(16, 185, 129, 0.24);
+      color: var(--emerald-bright);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+    }
+
+    .card-status-pill.trap {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--crimson-bright);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+    }
+
+    .card-status-pill.normal {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    /* Glowing APR Interest-Burn Bar */
+    .burn-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .burn-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .burn-labels .burn-val {
+      color: var(--amber-bright);
+      font-weight: 700;
+    }
+
+    .burn-track {
+      height: 12px;
+      border-radius: 6px;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .burn-paid {
+      background: linear-gradient(90deg, #059669, #34d399);
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .burn-rem {
+      background: linear-gradient(90deg, #334155, #475569);
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .burn-fire {
+      background: linear-gradient(90deg, #f59e0b, #ef4444, #fbbf24);
+      background-size: 200% 100%;
+      height: 100%;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+      animation: fireGlow 1.5s linear infinite;
+      transition: width 0.3s ease;
+    }
+
+    @keyframes fireGlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .card-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .cm-item .k {
+      font-size: 10px;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .cm-item .v {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .cm-item .v.amber { color: var(--amber-bright); }
+    .cm-item .v.emerald { color: var(--emerald-bright); }
+
+    /* Strategy & Budget Deck */
+    .strategy-panel {
+      flex: 0 0 auto;
+      gap: 8px;
+    }
+
+    .strategy-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .strat-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      font-family: var(--font-ui);
+    }
+
+    .strat-btn:hover {
+      border-color: rgba(148, 163, 184, 0.45);
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    .strat-btn.active {
+      border-color: var(--cyan);
+      background: rgba(8, 145, 178, 0.22);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+    }
+
+    .strat-btn.active.trap-mode {
+      border-color: var(--crimson-bright);
+      background: rgba(185, 28, 28, 0.24);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.28);
+    }
+
+    .strat-btn .st-name {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .strat-btn .st-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.2;
+    }
+
+    .budget-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 9px;
+      padding: 8px 12px;
+    }
+
+    .budget-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .budget-slider-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"]#extra-slider {
+      flex: 1;
+      accent-color: #22d3ee;
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .budget-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      min-width: 82px;
+      text-align: right;
+    }
+
+    .advisor-tip {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.55);
+      border-left: 3px solid var(--cyan);
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+      line-height: 1.3;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.74), rgba(2, 6, 23, 0.92));
+      backdrop-filter: blur(6px);
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    #app-shell.screen-hidden {
+      display: none;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(14, 165, 233, 0.18);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .title-card h1 {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #f8fafc, #67e8f9, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .title-card p {
+      font-size: 15px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .th-box {
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .th-box .t {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber-bright);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .th-box .d {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.25;
+    }
+
+    .btn-launch {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 16px;
+      min-height: 50px;
+      border-radius: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    /* Financial Freedom Certificate Overlay */
+    #cert-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(5px);
+    }
+
+    #cert-overlay.visible {
+      display: flex;
+    }
+
+    .cert-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(160deg, #0f172a, #1e293b 55%, #064e3b);
+      border: 2px solid #eab308;
+      border-radius: 16px;
+      padding: 24px 26px;
+      position: relative;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(234, 179, 8, 0.28);
+      animation: certStamp 0.34s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+
+    @keyframes certStamp {
+      0% { transform: scale(1.22) rotate(-3deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .cert-seal {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 3px dashed #fbbf24;
+      background: rgba(16, 185, 129, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(12deg);
+      font-family: var(--font-mono);
+      color: #fde047;
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.35);
+    }
+
+    .cert-seal .grade {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .cert-seal .lbl {
+      font-size: 9px;
+      letter-spacing: 0.06em;
+    }
+
+    .cert-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #fde047;
+      text-transform: uppercase;
+    }
+
+    .cert-title {
+      font-size: 28px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #f8fafc;
+      margin: 4px 0 6px;
+      padding-right: 84px;
+    }
+
+    .cert-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      padding-right: 76px;
+    }
+
+    .cert-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .cert-stat {
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .cert-stat .k {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .cert-stat .v {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+    }
+
+    .cert-stat .v.gold { color: #fde047; }
+    .cert-stat .v.amber { color: var(--amber-bright); }
+
+    /* Responsive: Medium / Editor Pane (<= 960px) */
+    @media (max-width: 960px) {
+      .dashboard-grid {
+        grid-template-columns: 270px 1fr;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .credit-card {
+        padding: 9px 11px;
+        gap: 5px;
+      }
+      .card-balance {
+        font-size: 20px;
+      }
+      .strategy-buttons {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Responsive: Portrait Mobile (<= 640px) — fits cleanly in 390x844 */
+    @media (max-width: 640px) {
+      #app-shell {
+        padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)) 6px;
+        gap: 5px;
+        overflow: hidden;
+      }
+      .topbar {
+        flex-wrap: wrap;
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .brand-icon { width: 24px; height: 24px; font-size: 13px; }
+      .brand-sub { display: none; }
+      .brand-title { font-size: 13px; }
+      .month-badge { padding: 2px 8px; }
+      .month-badge .val { font-size: 14px; }
+      .sim-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .btn {
+        min-height: 36px;
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .panel {
+        padding: 7px 8px;
+        border-radius: 9px;
+      }
+      .panel-header {
+        margin-bottom: 4px;
+      }
+      .panel-title { font-size: 10px; }
+      .panel-pill { font-size: 9px; padding: 1px 6px; }
+      .left-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .score-panel {
+        grid-column: 1 / 2;
+      }
+      .score-svg {
+        width: 132px;
+        height: 70px;
+      }
+      .score-num { font-size: 22px; }
+      .score-tier { font-size: 9px; }
+      .score-delta { font-size: 9px; }
+      .fico-factors { display: none; }
+      .util-panel {
+        grid-column: 1 / 3;
+        order: 3;
+        padding: 5px 8px;
+      }
+      .util-header-vals { margin-bottom: 3px; }
+      .util-pct { font-size: 15px; }
+      .util-sub { font-size: 10px; }
+      .util-bar-track { height: 10px; }
+      .util-legend { display: none; }
+      .telemetry-panel {
+        grid-column: 2 / 3;
+        order: 2;
+      }
+      .split-stats { gap: 4px; }
+      .stat-box { padding: 4px 5px; }
+      .stat-box .lbl { font-size: 9px; }
+      .stat-box .val { font-size: 13px; margin-top: 0; }
+      .ratio-bar { margin: 4px 0; height: 6px; }
+      .sparkline-box { display: none; }
+      .projection-row {
+        margin-top: 3px;
+        padding-top: 3px;
+        font-size: 10px;
+      }
+      .proj-eta { font-size: 10px; padding: 1px 5px; }
+      .right-col {
+        flex: 1;
+        min-height: 0;
+        gap: 5px;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .credit-card {
+        padding: 6px 9px;
+        gap: 3px;
+        border-radius: 9px;
+      }
+      .card-name { font-size: 13px; }
+      .card-tag { display: none; }
+      .apr-badge { font-size: 10px; padding: 2px 5px; }
+      .card-balance-block {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0;
+      }
+      .card-balance { font-size: 16px; }
+      .card-limit { font-size: 10px; }
+      .card-status-pill { margin-top: 0; font-size: 9px; padding: 1px 5px; }
+      .burn-labels { font-size: 9px; }
+      .burn-track { height: 8px; }
+      .card-metrics { display: none; }
+      .strategy-panel {
+        gap: 5px;
+        padding: 7px 8px;
+      }
+      .strategy-buttons {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+      }
+      .strat-btn {
+        padding: 5px 4px;
+        min-height: 40px;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .strat-btn .st-name { font-size: 10px; }
+      .strat-btn .st-desc { display: none; }
+      .budget-row {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .budget-label { font-size: 10px; }
+      .budget-val { font-size: 13px; min-width: 62px; }
+      .advisor-tip {
+        font-size: 10px;
+        padding: 4px 7px;
+      }
+      .hike-banner {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .hike-info { font-size: 11px; }
+      .title-card { padding: 18px 16px; }
+      .title-card h1 { font-size: 26px; }
+      .title-card p { font-size: 13px; margin-bottom: 12px; }
+      .title-highlights { grid-template-columns: 1fr; gap: 6px; margin-bottom: 14px; }
+      .cert-card { padding: 18px 16px; }
+      .cert-title { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="app-shell" class="screen-hidden">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-icon">$</div>
+        <div>
+          <div class="brand-title">Credit Health Strategist</div>
+          <div class="brand-sub">APR &amp; Utilization Simulator</div>
+        </div>
+      </div>
+
+      <div class="month-badge" aria-live="polite">
+        <span class="lbl">Month</span>
+        <span class="val" id="month-val">00</span>
+      </div>
+
+      <div class="sim-controls">
+        <button class="btn btn-primary" id="btn-play" title="Play or Pause simulation (Space)">▶ Play</button>
+        <button class="btn btn-cyan" id="btn-step" title="Advance 1 month (Right Arrow)">+1 Mo</button>
+        <button class="btn" id="btn-speed" title="Toggle simulation speed">1x</button>
+        <button class="btn" id="btn-reset" title="Reset simulation (R)">Reset</button>
+        <button class="btn btn-icon" id="btn-mute" title="Toggle audio (M)" aria-label="Toggle Mute"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></svg></button>
+      </div>
+    </header>
+
+    <!-- Unexpected APR Rate Hike Banner -->
+    <div class="hike-banner" id="hike-banner" role="alert">
+      <div class="hike-info">
+        <span class="hike-tag">APR HIKE</span>
+        <span id="hike-text">Rate hike alert!</span>
+      </div>
+      <div class="hike-actions">
+        <button class="btn btn-cyan" id="btn-hike-avalanche">Avalanche</button>
+        <button class="btn btn-primary" id="btn-hike-boost">+$100/mo</button>
+        <button class="btn" id="btn-hike-dismiss">Continue</button>
+      </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Telemetry Column -->
+      <section class="left-col">
+        <!-- Credit Score Gauge -->
+        <div class="panel score-panel">
+          <div class="panel-header">
+            <span class="panel-title">Credit Score (FICO Sim)</span>
+            <span class="panel-pill" id="score-range-pill">300–850</span>
+          </div>
+          <div class="score-gauge-wrap">
+            <svg class="score-svg" viewBox="0 0 220 120" aria-label="Credit Score Gauge">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ef4444" />
+                  <stop offset="35%" stop-color="#f59e0b" />
+                  <stop offset="68%" stop-color="#22d3ee" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <!-- Track arc -->
+              <path d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round" />
+              <!-- Active arc -->
+              <path id="score-arc" d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="url(#scoreGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="115" />
+              <!-- Needle indicator dot -->
+              <circle id="score-dot" cx="110" cy="16" r="6" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
+            </svg>
+            <div class="score-readout">
+              <div class="score-num" id="score-num">618</div>
+              <div class="score-tier-row">
+                <span class="score-tier" id="score-tier">FAIR</span>
+                <span class="score-delta" id="score-delta">+0</span>
+              </div>
+            </div>
+          </div>
+          <div class="fico-factors">
+            <div class="fico-chip">
+              <span class="k">Streak</span>
+              <span class="v" id="fico-streak">0 mo</span>
+            </div>
+            <div class="fico-chip">
+              <span class="k">Cards Paid</span>
+              <span class="v" id="fico-paid">0 / 3</span>
+            </div>
+            <div class="fico-chip">
+              <span class="k">Total Debt</span>
+              <span class="v" id="fico-debt">$4,500</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Credit Utilization Ratio -->
+        <div class="panel util-panel">
+          <div class="panel-header">
+            <span class="panel-title">Credit Utilization</span>
+            <span class="panel-pill" id="util-status-pill">HIGH RISK</span>
+          </div>
+          <div class="util-header-vals">
+            <span class="util-pct" id="util-pct">69.2%</span>
+            <span class="util-sub" id="util-sub">$4,500 / $6,500 limit</span>
+          </div>
+          <div class="util-bar-track">
+            <div class="util-bar-fill" id="util-bar-fill" style="width: 69.2%; background: #ef4444;"></div>
+            <div class="util-marker m10" title="10% Ideal Utilization"></div>
+            <div class="util-marker m30" title="30% Warning Threshold"></div>
+          </div>
+          <div class="util-legend">
+            <span class="ideal">▲ 10% Ideal</span>
+            <span class="warn">▲ 30% Limit</span>
+            <span>100% Maxed</span>
+          </div>
+        </div>
+
+        <!-- Principal vs Interest & Sparkline -->
+        <div class="panel telemetry-panel">
+          <div class="panel-header">
+            <span class="panel-title">Interest vs. Principal</span>
+            <span class="panel-pill" id="monthly-burn-pill">$81/mo APR</span>
+          </div>
+          <div class="split-stats">
+            <div class="stat-box principal">
+              <div class="lbl">Principal Paid</div>
+              <div class="val" id="stat-principal">$0</div>
+            </div>
+            <div class="stat-box interest">
+              <div class="lbl">Interest Paid</div>
+              <div class="val" id="stat-interest">$0</div>
+            </div>
+          </div>
+          <div class="ratio-bar" title="Principal Paid vs Total Interest Paid">
+            <div class="ratio-principal" id="ratio-principal" style="width: 50%"></div>
+            <div class="ratio-interest" id="ratio-interest" style="width: 50%"></div>
+          </div>
+          <div class="sparkline-box">
+            <div style="display:flex;justify-content:space-between;font-size:9px;font-family:var(--font-mono);padding:0 2px 2px;">
+              <span style="color:#22d3ee;">▬ Balance</span>
+              <span style="color:#f59e0b;">— Interest</span>
+            </div>
+            <svg class="sparkline-svg" id="sparkline-svg" viewBox="0 0 280 54" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="projection-row">
+            <span style="color: var(--text-secondary);">Projected Payoff:</span>
+            <span class="proj-eta trap" id="proj-eta">240+ mo (TRAP)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: 3 Cards + Strategy Deck -->
+      <section class="right-col">
+        <div class="cards-grid" id="cards-grid">
+          <!-- Populated dynamically by ui.ts -->
+        </div>
+
+        <div class="panel strategy-panel">
+          <div class="panel-header">
+            <span class="panel-title">Payoff Strategy &amp; Monthly Budget</span>
+            <span class="panel-pill" id="total-payment-pill">Total Outflow: $103/mo</span>
+          </div>
+
+          <div class="strategy-buttons" id="strategy-buttons">
+            <button class="strat-btn active trap-mode" data-strategy="minimum">
+              <span class="st-name">Min Only (2%)</span>
+              <span class="st-desc">Pay only 2% or $25 floor</span>
+            </button>
+            <button class="strat-btn" data-strategy="snowball">
+              <span class="st-name">Debt Snowball</span>
+              <span class="st-desc">Extra cash to smallest balance</span>
+            </button>
+            <button class="strat-btn" data-strategy="avalanche">
+              <span class="st-name">Debt Avalanche</span>
+              <span class="st-desc">Extra cash to highest APR</span>
+            </button>
+            <button class="strat-btn" data-strategy="custom">
+              <span class="st-name">Full / Turbo</span>
+              <span class="st-desc">Custom extra or pay full</span>
+            </button>
+          </div>
+
+          <div class="budget-row">
+            <span class="budget-label">Extra Budget / Mo</span>
+            <div class="budget-slider-wrap">
+              <input type="range" id="extra-slider" min="0" max="1200" step="25" value="0" aria-label="Extra Monthly Payment">
+              <span class="budget-val" id="extra-val">$0/mo</span>
+            </div>
+            <button class="btn btn-primary" id="btn-pay-full" title="Pay off full remaining statement balance this month">Pay Full</button>
+          </div>
+
+          <div class="advisor-tip" id="advisor-tip">
+            Advisor Note: Paying only the 2% minimum on a 24.99% APR card barely covers monthly interest—watch the balance stall while interest balloons!
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Financial Literacy Simulator</div>
+      <h1>Credit Health Strategist</h1>
+      <p>
+        Step in as a credit-literacy advisor. Expose the hidden math of 2% minimum payments,
+        outsmart unexpected APR rate hikes, and crush $4,500 in revolving debt to earn your
+        Financial Freedom Certificate.
+      </p>
+      <div class="title-highlights">
+        <div class="th-box">
+          <span class="t">3 Live Cards</span>
+          <span class="d">$1,500 at 24.99% APR, $2,400 at 18.99%, $600 at 21.99%</span>
+        </div>
+        <div class="th-box">
+          <span class="t">4 Strategies</span>
+          <span class="d">Compare Min-Only, Snowball, Avalanche &amp; Full Payoff</span>
+        </div>
+        <div class="th-box">
+          <span class="t">APR Shocks</span>
+          <span class="d">Adapt fast when surprise rate hikes ignite interest burn</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-launch" id="btn-start">Launch Advisor Terminal</button>
+    </div>
+  </div>
+
+  <!-- Financial Freedom Certificate Overlay -->
+  <div id="cert-overlay" role="dialog" aria-modal="true" aria-labelledby="cert-heading">
+    <div class="cert-card">
+      <div class="cert-seal">
+        <span class="grade" id="cert-grade">A+</span>
+        <span class="lbl">GRADE</span>
+      </div>
+      <div class="cert-kicker">Official Debt-Free Clearance</div>
+      <h2 class="cert-title" id="cert-heading">Financial Freedom Certificate</h2>
+      <p class="cert-sub" id="cert-sub">
+        All high-interest revolving balances eliminated. Credit health restored!
+      </p>
+      <div class="cert-stats">
+        <div class="cert-stat">
+          <span class="k">Payoff Timeline</span>
+          <span class="v" id="cert-months">14 Months</span>
+        </div>
+        <div class="cert-stat">
+          <span class="k">Final Credit Score</span>
+          <span class="v gold" id="cert-score">792</span>
+        </div>
+        <div class="cert-stat">
+          <span class="k">Total Interest Paid</span>
+          <span class="v amber" id="cert-interest">$642</span>
+        </div>
+        <div class="cert-stat">
+          <span class="k">Saved vs. Min Trap</span>
+          <span class="v" id="cert-saved">$7,840</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-launch" id="btn-cert-restart">Run New Simulation</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

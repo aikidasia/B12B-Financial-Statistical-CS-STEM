@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Smoothie Break-Even Cafe</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --espresso: #332119;
+      --espresso-soft: #5C3D2E;
+      --chalkboard: #2B2420;
+      --kraft: #F4E7D3;
+      --cream: #FFFBF2;
+      --cream-warm: #FBF1DF;
+      --mint: #1B9A67;
+      --mint-light: #D7F3E5;
+      --mint-dark: #13724B;
+      --coral: #D64D45;
+      --coral-light: #FCE1DF;
+      --amber: #F0A124;
+      --amber-light: #FEF0D0;
+      --border: #D9C3A8;
+      --shadow: 0 4px 14px rgba(51, 33, 25, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--kraft);
+      color: var(--espresso);
+      font-family: 'VarelaRound', sans-serif;
+      user-select: none;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 10px;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 251, 242, 0.7), transparent 45%),
+        radial-gradient(circle at 88% 90%, rgba(215, 243, 229, 0.45), transparent 45%),
+        var(--kraft);
+    }
+
+    /* Top HUD Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--chalkboard);
+      color: var(--cream);
+      border-radius: 14px;
+      padding: 7px 12px;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+      border: 2px solid #4A382E;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 19px;
+      letter-spacing: 0.4px;
+      color: #FFD875;
+      white-space: nowrap;
+    }
+
+    .brand-pill img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .day-pill {
+      background: rgba(255, 251, 242, 0.12);
+      border: 1px solid rgba(255, 251, 242, 0.22);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .event-pill {
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(124, 226, 178, 0.18);
+      color: #8BE8BD;
+      border: 1px solid rgba(124, 226, 178, 0.35);
+    }
+
+    .event-pill.warning {
+      background: #C42E28;
+      color: #FFFBF2;
+      border-color: #FF8A80;
+      animation: pulseWarn 1.5s ease-in-out infinite;
+    }
+
+    .event-pill.bonus {
+      background: #D98A12;
+      color: #FFFBF2;
+      border-color: #FFE082;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.15;
+    }
+
+    .hud-metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #D7C6B5;
+    }
+
+    .hud-metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--cream);
+    }
+
+    .hud-metric-val.pos { color: #7CE2B2; }
+    .hud-metric-val.neg { color: #FF8A80; }
+    .hud-metric-val.warn { color: #FFD875; }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 251, 242, 0.25);
+      background: rgba(255, 251, 242, 0.1);
+      color: var(--cream);
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .icon-btn:hover { background: rgba(255, 251, 242, 0.2); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* Main Dashboard Grid */
+    .dashboard {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+      gap: 12px;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .card {
+      background: var(--cream);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+    }
+
+    /* Graph Card */
+    .graph-card {
+      flex: 1.65;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px 6px;
+    }
+
+    .graph-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      color: var(--espresso);
+      letter-spacing: 0.3px;
+    }
+
+    .formula-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: var(--cream-warm);
+      border: 1px solid var(--border);
+      color: var(--espresso-soft);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid #E5D5BE;
+      background: var(--cream);
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Kiosk Live Scene Strip */
+    .kiosk-card {
+      flex: 0.72;
+      min-height: 112px;
+      max-height: 165px;
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+      border: 2px solid var(--border);
+    }
+
+    .kiosk-card canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Live Profit Gauge Card */
+    .gauge-card {
+      background: var(--chalkboard);
+      color: var(--cream);
+      border-color: #4A382E;
+      padding: 10px 12px;
+    }
+
+    .gauge-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .gauge-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #D7C6B5;
+    }
+
+    .gauge-main-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .gauge-main-num.pos { color: #7CE2B2; }
+    .gauge-main-num.neg { color: #FF8A80; }
+
+    .gauge-margin-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 251, 242, 0.12);
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #D64D45 0%, #E88B5A 38%, #4A382E 50%, #52C48A 65%, #1B9A67 100%);
+      margin: 4px 0 8px;
+      overflow: visible;
+      border: 1px solid rgba(255, 251, 242, 0.2);
+    }
+
+    .gauge-zero-tick {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #FFD875;
+      transform: translateX(-50%);
+    }
+
+    .gauge-needle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 18px;
+      border-radius: 4px;
+      background: #FFFBF2;
+      border: 2.5px solid #2B2420;
+      transform: translate(-50%, -50%);
+      transition: left 0.2s ease-out;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .mini-stat {
+      background: rgba(255, 251, 242, 0.08);
+      border-radius: 8px;
+      padding: 4px 6px;
+    }
+
+    .mini-stat-label {
+      font-size: 10px;
+      color: #CBB8A6;
+      display: block;
+    }
+
+    .mini-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--cream);
+    }
+
+    /* Price Control Card */
+    .control-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .price-stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 36px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--cream-warm);
+      color: var(--espresso);
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s, background 0.12s;
+    }
+
+    .step-btn:hover { background: #F1DFC6; }
+    .step-btn:active { transform: scale(0.94); }
+
+    .price-display {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: var(--mint-dark);
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .price-slider {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--mint);
+      cursor: pointer;
+      margin: 4px 0 6px;
+    }
+
+    .demand-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--espresso-soft);
+      gap: 6px;
+    }
+
+    .mood-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .mood-chip.hot { background: var(--amber-light); color: #9A5B00; }
+    .mood-chip.good { background: var(--mint-light); color: var(--mint-dark); }
+    .mood-chip.warn { background: #FFE6CC; color: #9E4B00; }
+    .mood-chip.cold { background: var(--coral-light); color: #A62B25; }
+
+    /* Bulk Tier & Location Cards */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .tier-btn {
+      border: 2px solid var(--border);
+      background: var(--cream-warm);
+      border-radius: 10px;
+      padding: 6px 5px;
+      min-height: 48px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      color: var(--espresso);
+      transition: border-color 0.12s, background 0.12s, transform 0.08s;
+    }
+
+    .tier-btn:hover { background: #F2E2CA; }
+    .tier-btn:active { transform: scale(0.97); }
+
+    .tier-btn.active {
+      border-color: var(--mint);
+      background: var(--mint-light);
+      box-shadow: 0 0 0 2px rgba(27, 154, 103, 0.2);
+    }
+
+    .tier-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
+    .tier-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--espresso-soft);
+    }
+
+    .loc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .loc-btn {
+      border: 2px solid var(--border);
+      background: var(--cream-warm);
+      border-radius: 10px;
+      padding: 6px 8px;
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 1px;
+      color: var(--espresso);
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .loc-btn.active {
+      border-color: var(--amber);
+      background: var(--amber-light);
+    }
+
+    /* Action Bar */
+    .action-card {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 10px;
+      background: var(--cream-warm);
+    }
+
+    .ledger-ticker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--espresso-soft);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    .ledger-ticker.pos { color: var(--mint-dark); }
+    .ledger-ticker.neg { color: var(--coral); }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      min-height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #22B077 0%, #17875A 100%);
+      color: #FFFBF2;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #106040;
+      transition: transform 0.08s, filter 0.12s;
+    }
+
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #106040; }
+
+    .btn-secondary {
+      min-height: 46px;
+      border: 2px solid #D48917;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #F6B43D 0%, #E4941A 100%);
+      color: #2F201A;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #A86B0D;
+      transition: transform 0.08s, filter 0.12s;
+    }
+
+    .btn-secondary:hover { filter: brightness(1.05); }
+    .btn-secondary:active { transform: translateY(2px); box-shadow: 0 1px 0 #A86B0D; }
+
+    /* Overlays (Title, Event, Game Over) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(34, 22, 16, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    #title-overlay {
+      background:
+        linear-gradient(180deg, rgba(43, 30, 22, 0.56) 0%, rgba(43, 30, 22, 0.74) 100%),
+        url('assets/bg_cafe.png') center / cover no-repeat;
+      backdrop-filter: none;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: var(--cream);
+      border: 3px solid var(--espresso);
+      border-radius: 22px;
+      padding: 20px 24px 22px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(25, 14, 9, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-art-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      height: 118px;
+    }
+
+    .title-art-row img.art-kiosk { height: 118px; object-fit: contain; }
+    .title-art-row img.art-hero { height: 100px; object-fit: contain; }
+    .title-art-row img.art-cup { height: 74px; object-fit: contain; }
+
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(28px, 4.5vw, 40px);
+      color: var(--espresso);
+      line-height: 1.05;
+    }
+
+    .title-subtitle {
+      font-size: 14px;
+      color: var(--espresso-soft);
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .title-pill {
+      background: var(--cream-warm);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--espresso);
+    }
+
+    .start-cta {
+      min-width: 220px;
+      min-height: 52px;
+      padding: 10px 28px;
+      font-size: 22px;
+    }
+
+    /* Event & End Modals */
+    .modal-card {
+      width: min(460px, 92vw);
+      background: var(--cream);
+      border: 3px solid var(--espresso);
+      border-radius: 20px;
+      padding: 20px 22px;
+      text-align: center;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-icon {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 26px;
+      color: var(--espresso);
+    }
+
+    .modal-title.warn { color: #B82E28; }
+    .modal-title.win { color: var(--mint-dark); }
+
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--espresso-soft);
+    }
+
+    .summary-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .summary-box {
+      background: var(--cream-warm);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .summary-box-label {
+      font-size: 11px;
+      color: var(--espresso-soft);
+      display: block;
+    }
+
+    .summary-box-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 17px;
+      color: var(--espresso);
+    }
+
+    .stars-row {
+      font-size: 28px;
+      letter-spacing: 6px;
+      color: #F0A124;
+    }
+
+    /* Narrow Editor Pane (~820px) & Landscape Phone (844x390) Responsive Rules */
+    @media (max-width: 920px) {
+      .dashboard {
+        grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr);
+        gap: 8px;
+      }
+      .brand-pill { font-size: 16px; }
+      .brand-pill img { width: 22px; height: 22px; }
+    }
+
+    body.is-title #app {
+      display: none;
+    }
+
+    @media (max-height: 460px) {
+      #app { padding: 5px 8px; gap: 5px; }
+      .topbar { padding: 3px 8px; border-radius: 10px; }
+      .brand-pill span { display: none; }
+      .day-pill, .event-pill { padding: 2px 8px; font-size: 11px; }
+      .hud-metric-label { font-size: 9px; }
+      .hud-metric-val { font-size: 13px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 15px; }
+      .kiosk-card { display: none; }
+      .graph-card { padding: 5px 8px 4px; }
+      .graph-header { margin-bottom: 2px; }
+      .section-title { font-size: 13px; }
+      .formula-chip { font-size: 10px; padding: 1px 6px; }
+      .right-col { gap: 3px; overflow: hidden; }
+      .card { padding: 4px 7px; border-radius: 10px; }
+      .gauge-card { padding: 4px 8px; }
+      .gauge-top { margin-bottom: 2px; }
+      .gauge-title { font-size: 9px; }
+      .gauge-main-num { font-size: 14px; }
+      .gauge-margin-badge { font-size: 10px; padding: 1px 6px; }
+      .gauge-track { height: 7px; margin: 2px 0; }
+      .gauge-needle { width: 10px; height: 13px; }
+      .mini-stats { display: none; }
+      .control-row-head { margin-bottom: 1px; }
+      .step-btn { width: 32px; height: 24px; font-size: 14px; border-radius: 7px; }
+      .price-display { font-size: 15px; min-width: 56px; }
+      .price-slider { margin: 1px 0; height: 6px; }
+      .demand-meta { font-size: 11px; }
+      .tier-grid { margin-top: 2px; gap: 4px; }
+      .tier-btn { min-height: 31px; padding: 2px 3px; border-radius: 8px; }
+      .tier-name { font-size: 11px; }
+      .tier-sub { font-size: 9px; }
+      .loc-grid { margin-top: 2px; gap: 4px; }
+      .loc-btn { min-height: 30px; padding: 2px 6px; border-radius: 8px; }
+      .action-card { padding: 4px 7px; gap: 2px; }
+      .ledger-ticker { display: none; }
+      .btn-primary, .btn-secondary { min-height: 32px; font-size: 13px; border-radius: 9px; }
+      .title-art-row { height: 74px; }
+      .title-art-row img.art-kiosk { height: 74px; }
+      .title-art-row img.art-hero { height: 64px; }
+      .title-art-row img.art-cup { height: 50px; }
+      .title-card { padding: 12px 18px; gap: 8px; }
+    }
+
+    @media (max-width: 680px) and (orientation: portrait) {
+      .dashboard {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(190px, 0.95fr) 1fr;
+      }
+      .kiosk-card { display: none; }
+    }
+  </style>
+</head>
+<body class="is-title">
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-pill">
+          <img src="assets/sprites/smoothie_cup.png" alt="Smoothie Cup">
+          <span>Smoothie Break-Even Cafe</span>
+        </div>
+        <div id="hud-day" class="day-pill">Day 1 / 14 · Wk 1</div>
+        <div id="hud-event" class="event-pill">Normal Market</div>
+      </div>
+      <div class="topbar-right">
+        <div class="hud-metric">
+          <span class="hud-metric-label">Rainy-Day Fund</span>
+          <span id="hud-fund" class="hud-metric-val pos">$150</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-metric-label">Net Profit</span>
+          <span id="hud-profit" class="hud-metric-val">$0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Economic Dashboard -->
+    <main class="dashboard">
+      <!-- Left: Dual-Line Break-Even Graph + Live Pop-Up Kiosk -->
+      <section class="left-col">
+        <div class="card graph-card">
+          <div class="graph-header">
+            <h2 class="section-title">Live Break-Even Analysis</h2>
+            <div id="formula-chip" class="formula-chip">BE = $90 ÷ ($5.00 − $2.20) = 33 cups</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="graph-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card kiosk-card">
+          <canvas id="kiosk-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Right: Profit Gauge, Controls, Bulk Deals, Rent, Run Day -->
+      <section class="right-col">
+        <!-- Live Profit & Margin Gauge -->
+        <div class="card gauge-card">
+          <div class="gauge-top">
+            <div>
+              <div class="gauge-title">Projected Daily Net</div>
+              <div id="gauge-net" class="gauge-main-num pos">+$55.60/day</div>
+            </div>
+            <div id="gauge-margin" class="gauge-margin-badge">Margin 21.4%</div>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-zero-tick" title="Break-Even ($0)"></div>
+            <div id="gauge-needle" class="gauge-needle"></div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span class="mini-stat-label">Est. Revenue</span>
+              <span id="stat-rev" class="mini-stat-val">$260</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Total Cost</span>
+              <span id="stat-cost" class="mini-stat-val">$204</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Margin / Cup</span>
+              <span id="stat-cm" class="mini-stat-val">+$2.80</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cup Price & Elastic Demand -->
+        <div class="card">
+          <div class="control-row-head">
+            <span class="section-title">Cup Price</span>
+            <div class="price-stepper">
+              <button id="btn-price-down" class="step-btn" type="button" aria-label="Decrease price">−</button>
+              <span id="price-display" class="price-display">$5.00</span>
+              <button id="btn-price-up" class="step-btn" type="button" aria-label="Increase price">+</button>
+            </div>
+          </div>
+          <input id="price-slider" class="price-slider" type="range" min="2.00" max="10.00" step="0.25" value="5.00" aria-label="Cup price slider">
+          <div class="demand-meta">
+            <span id="demand-readout">Elastic Demand: <strong>52 cups/day</strong></span>
+            <span id="mood-chip" class="mood-chip good">Happy Crowd</span>
+          </div>
+        </div>
+
+        <!-- Bulk Ingredient Discounts -->
+        <div class="card">
+          <div class="control-row-head" style="margin-bottom: 2px;">
+            <span class="section-title">Bulk Ingredient Deal</span>
+            <span id="var-cost-readout" class="formula-chip">Var Cost: $2.20/cup</span>
+          </div>
+          <div class="tier-grid" id="tier-grid">
+            <button class="tier-btn active" data-tier="standard" type="button">
+              <span class="tier-name">Standard</span>
+              <span class="tier-sub">+$0/d · Base</span>
+            </button>
+            <button class="tier-btn" data-tier="crate" type="button">
+              <span class="tier-name">Crate Deal</span>
+              <span class="tier-sub">+$14/d · -$0.50/c</span>
+            </button>
+            <button class="tier-btn" data-tier="coop" type="button">
+              <span class="tier-name">Co-op Bulk</span>
+              <span class="tier-sub">+$32/d · -$1.05/c</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stall Rent / Location -->
+        <div class="card">
+          <div class="control-row-head" style="margin-bottom: 2px;">
+            <span class="section-title">Monthly Stall Rent</span>
+            <span id="fixed-cost-readout" class="formula-chip">Fixed: $90/day</span>
+          </div>
+          <div class="loc-grid" id="loc-grid">
+            <button class="loc-btn active" data-loc="sidewalk" type="button">
+              <span class="tier-name">Sidewalk Pop-Up</span>
+              <span class="tier-sub">$2,700/mo ($90/d) · 1.0×</span>
+            </button>
+            <button class="loc-btn" data-loc="park" type="button">
+              <span class="tier-name">Park Corner</span>
+              <span class="tier-sub">$4,050/mo ($135/d) · 1.35×</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Run Day Controls -->
+        <div class="card action-card">
+          <div id="ledger-ticker" class="ledger-ticker">Ready for Day 1! Tune price &amp; open the kiosk.</div>
+          <div class="action-buttons">
+            <button id="btn-run-day" class="btn-primary" type="button">Run Day 1</button>
+            <button id="btn-sim-multi" class="btn-secondary" type="button">Sim 3 Days</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="title-card">
+      <div class="title-art-row">
+        <img class="art-kiosk" src="assets/sprites/kiosk.png" alt="Smoothie Kiosk">
+        <img class="art-hero" src="assets/sprites/entrepreneur.png" alt="Young Entrepreneur">
+        <img class="art-cup" src="assets/sprites/smoothie_cup.png" alt="Smoothie Cup">
+      </div>
+      <h1 class="title-heading">Smoothie Break-Even Cafe</h1>
+      <p class="title-subtitle">
+        Steer your neighborhood pop-up smoothie kiosk for 14 days! Tune cup prices, negotiate bulk fruit deals, and push daily sales past the Break-Even intersection—even when a sudden supply chain hike hits.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Live Revenue vs. Cost Graph</span>
+        <span class="title-pill">Elastic Demand</span>
+        <span class="title-pill">Rainy-Day Fund Cushion</span>
+      </div>
+      <button id="btn-start" class="btn-primary start-cta" type="button">Open Kiosk</button>
+    </div>
+  </div>
+
+  <!-- Mid-Run Market Event Modal -->
+  <div id="event-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <img id="event-modal-icon" class="modal-icon" src="assets/sprites/fruit_crate.png" alt="Market Event">
+      <h2 id="event-modal-title" class="modal-title warn">Supply Chain Hike!</h2>
+      <p id="event-modal-body" class="modal-body"></p>
+      <button id="btn-event-ok" class="btn-primary" style="min-width: 210px;" type="button">Adapt Strategy</button>
+    </div>
+  </div>
+
+  <!-- End of Run / Game Over Modal -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <img id="end-modal-icon" class="modal-icon" src="assets/sprites/entrepreneur.png" alt="Cafe Report">
+      <h2 id="end-modal-title" class="modal-title win">2-Week Cafe Report</h2>
+      <div id="end-stars" class="stars-row">★★★</div>
+      <p id="end-modal-body" class="modal-body"></p>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span class="summary-box-label">Cumulative Profit</span>
+          <span id="end-profit" class="summary-box-val">$0</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-box-label">Rainy-Day Fund</span>
+          <span id="end-fund" class="summary-box-val">$150</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-box-label">Total Cups Sold</span>
+          <span id="end-cups" class="summary-box-val">0</span>
+        </div>
+        <div class="summary-box">
+          <span class="summary-box-label">Best Day Net</span>
+          <span id="end-best" class="summary-box-val">$0</span>
+        </div>
+      </div>
+      <button id="btn-restart" class="btn-primary" style="min-width: 210px;" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
