@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Matrix Shader Bench</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090d16;
+      --bg-panel: #101726;
+      --bg-card: #162033;
+      --bg-input: #0b111e;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-bright: rgba(56, 189, 248, 0.45);
+      --cyan: #22d3ee;
+      --cyan-dim: rgba(34, 211, 238, 0.18);
+      --magenta: #f43f9b;
+      --magenta-dim: rgba(244, 63, 155, 0.18);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.18);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.2);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      user-select: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Top Studio Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+      background: linear-gradient(180deg, #131c2e 0%, #0d1422 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .brand-title span {
+      color: var(--cyan);
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .hud-pill .val {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 34px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-bright);
+      background: #1d2a42;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.muted {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Viewport Canvas Pane */
+    .viewport-pane {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-deep);
+      overflow: hidden;
+    }
+
+    #bench-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #bench-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Viewport Corner Controls */
+    .vp-hud-tl {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      max-width: min(360px, calc(100% - 24px));
+    }
+
+    .vp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(11, 17, 30, 0.86);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+      color: var(--text-muted);
+      width: fit-content;
+    }
+
+    .vp-badge strong {
+      color: var(--text-main);
+    }
+
+    .vp-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(11, 17, 30, 0.82);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .leg-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .vp-hud-bl {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .vp-btn {
+      pointer-events: auto;
+      border: 1px solid var(--border-subtle);
+      background: rgba(16, 23, 38, 0.88);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .vp-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(22, 32, 51, 0.96);
+    }
+
+    .vp-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    /* Compile Success Banner in Viewport */
+    .compile-banner {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(6, 78, 59, 0.94);
+      border: 1px solid var(--emerald);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+      color: #ecfdf5;
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.05em;
+    }
+
+    .compile-banner.visible {
+      display: flex;
+    }
+
+    .compile-next-btn {
+      border: none;
+      background: var(--emerald);
+      color: #022c22;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #app.on-title .topbar,
+    #app.on-title .vp-hud-tl,
+    #app.on-title .vp-hud-bl,
+    #app.on-title .inspector {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Right Matrix Inspection Panel */
+    .inspector {
+      width: 356px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 11px;
+      padding-right: max(11px, env(safe-area-inset-right));
+      overflow-y: auto;
+      z-index: 5;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Challenge Card */
+    .challenge-card {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-card) 100%);
+    }
+
+    .challenge-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .challenge-desc {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    .challenge-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .match-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .match-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .match-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan), var(--emerald));
+      transition: width 0.12s ease-out;
+    }
+
+    .match-pct {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .hint-box {
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 6px;
+      padding: 5px 8px;
+      line-height: 1.3;
+    }
+
+    /* Matrix Grid Editor */
+    .matrix-row-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .matrix-bracket-box {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 7px 9px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      border-left: 3px solid var(--cyan);
+      border-right: 3px solid var(--magenta);
+    }
+
+    .col-tags {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .col-tag-i { color: var(--cyan); text-align: center; }
+    .col-tag-j { color: var(--magenta); text-align: center; }
+
+    .entry-cell {
+      display: flex;
+      align-items: center;
+      background: #111a2c;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .entry-cell.col-i {
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .entry-cell.col-j {
+      border-color: rgba(244, 63, 155, 0.35);
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 30px;
+      border: none;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s;
+    }
+
+    .step-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .entry-input {
+      width: 100%;
+      min-width: 0;
+      height: 30px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    /* Compose Mode Controls */
+    .compose-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mat-tab {
+      flex: 1;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .mat-tab.active-a {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .mat-tab.active-b {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+    }
+
+    .swap-order-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(245, 158, 11, 0.2));
+      color: #fef3c7;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .swap-order-btn:hover {
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+
+    .swap-order-btn:active {
+      transform: scale(0.98);
+    }
+
+    .product-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+    }
+
+    .commute-pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .commute-pill.neq {
+      background: rgba(244, 63, 155, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 155, 0.5);
+    }
+
+    .commute-pill.eq {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    /* Determinant Card */
+    .det-formula {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .det-big {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--cyan);
+    }
+
+    .det-big.neg { color: var(--magenta); }
+    .det-big.zero { color: var(--amber); }
+
+    .det-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      text-align: center;
+    }
+
+    .det-status.neg {
+      background: var(--magenta-dim);
+      color: #f9a8d4;
+      border-color: rgba(244, 63, 155, 0.5);
+    }
+
+    .det-status.zero {
+      background: var(--amber-dim);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .det-explain {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Title Overlay over Live Canvas */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 42% 50%, rgba(9, 13, 22, 0.32) 0%, rgba(9, 13, 22, 0.72) 100%);
+      backdrop-filter: blur(2px);
+      transition: opacity 0.28s ease;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-frame {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(16, 23, 38, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(34, 211, 238, 0.16);
+      border-radius: 14px;
+      padding: 26px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-kicker {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+    }
+
+    .title-heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .title-heading span {
+      color: var(--cyan);
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 430px;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .title-pill {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .title-pill b.c { color: var(--cyan); }
+    .title-pill b.m { color: var(--magenta); }
+    .title-pill b.a { color: var(--amber); }
+
+    .start-cta {
+      margin-top: 4px;
+      border: none;
+      background: linear-gradient(90deg, #06b6d4 0%, #22d3ee 50%, #38bdf8 100%);
+      color: #06131f;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      padding: 13px 34px;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+
+    .start-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.65);
+    }
+
+    .start-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Responsive adjustments for ~820px editor pane and 844x390 landscape phone */
+    @media (max-width: 960px) {
+      .inspector {
+        width: 312px;
+        padding: 8px;
+        gap: 6px;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .topbar {
+        padding: 3px 10px;
+        padding-left: max(10px, env(safe-area-inset-left));
+        padding-right: max(10px, env(safe-area-inset-right));
+      }
+      .brand-title { font-size: 13px; }
+      .seg-btn { padding: 3px 8px; font-size: 11px; }
+      .icon-btn { height: 26px; font-size: 11px; padding: 0 7px; }
+      .hud-pill { padding: 3px 7px; font-size: 11px; }
+      .inspector {
+        width: 344px;
+        padding: 5px 8px;
+        gap: 4px;
+        overflow-y: auto;
+      }
+      .panel-card {
+        padding: 5px 7px;
+        gap: 4px;
+      }
+      .card-title { font-size: 11px; }
+      .challenge-name { font-size: 13px; }
+      .challenge-desc { font-size: 10.5px; line-height: 1.2; }
+      .col-tags { font-size: 10px; }
+      .matrix-bracket-box { padding: 4px 6px; gap: 4px; }
+      .step-btn, .entry-input { height: 24px; font-size: 12px; }
+      .presets-grid { gap: 3px; }
+      .preset-btn { padding: 3px 2px; font-size: 10px; }
+      .det-big { font-size: 16px; }
+      .det-formula { font-size: 10px; }
+      .det-status { font-size: 10px; padding: 2px 6px; }
+      .det-explain { display: none; }
+      .vp-hud-tl { top: 6px; left: 8px; gap: 4px; }
+      .vp-badge { padding: 3px 7px; font-size: 10.5px; }
+      .vp-hud-bl { bottom: 6px; left: 8px; gap: 4px; }
+      .vp-btn { padding: 4px 7px; font-size: 10.5px; }
+      .title-frame { padding: 14px 18px; gap: 8px; }
+      .title-sub { font-size: 12px; }
+      .start-cta { padding: 9px 26px; font-size: 16px; }
+    }
+
+    @media (max-width: 640px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .viewport-pane {
+        flex: 1 1 54%;
+      }
+      .inspector {
+        width: 100%;
+        flex: 1 1 46%;
+        border-left: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    .hidden-el {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="on-title">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div class="brand-title">MATRIX <span>SHADER BENCH</span></div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="seg-group" role="tablist" aria-label="Game Mode">
+          <button id="mode-challenges" class="seg-btn active" type="button">CHALLENGES</button>
+          <button id="mode-sandbox" class="seg-btn" type="button">SANDBOX</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="hud-pill" id="hud-progress">LVL <span class="val" id="hud-lvl">1/8</span> · <span class="val" id="hud-score">0</span></div>
+        <button id="btn-reset" class="icon-btn" type="button" title="Reset to Identity Matrix (R)">I</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">SFX ON</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport-pane">
+        <canvas id="bench-canvas"></canvas>
+
+        <div class="vp-hud-tl">
+          <div class="vp-badge" id="vp-tip">Drag glowing <strong style="color:var(--cyan)">î</strong> / <strong style="color:var(--magenta)">ĵ</strong> tips or edit matrix entries</div>
+          <div class="vp-legend">
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--cyan)"></span>î Col 1</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--magenta)"></span>ĵ Col 2</span>
+            <span class="leg-item" id="leg-target"><span class="leg-swatch" style="background:var(--emerald)"></span>Target</span>
+          </div>
+        </div>
+
+        <div class="vp-hud-bl">
+          <button id="btn-morph" class="vp-btn" type="button">PLAY MORPH</button>
+          <button id="btn-warp" class="vp-btn active" type="button">WARP GRID</button>
+          <button id="btn-recenter" class="vp-btn" type="button">FIT VIEW</button>
+        </div>
+
+        <div id="compile-banner" class="compile-banner">
+          <span id="compile-text">SHADER COMPILED!</span>
+          <button id="btn-next-challenge" class="compile-next-btn" type="button">NEXT LVL →</button>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <!-- Challenge Panel -->
+        <div id="challenge-panel" class="panel-card challenge-card">
+          <div class="card-header">
+            <span class="card-title" id="ch-badge">CHALLENGE 1 / 8</span>
+            <div class="challenge-nav">
+              <button id="ch-prev" class="mini-btn" type="button" aria-label="Previous Challenge">◀</button>
+              <button id="ch-hint-btn" class="mini-btn" type="button">HINT</button>
+              <button id="ch-next" class="mini-btn" type="button" aria-label="Next Challenge">▶</button>
+            </div>
+          </div>
+          <div class="challenge-name" id="ch-title">Pixel Scale</div>
+          <div class="challenge-desc" id="ch-desc">Scale the sprite to match the glowing target outline.</div>
+          <div id="ch-hint" class="hint-box hidden-el"></div>
+          <div class="match-bar-wrap">
+            <div class="match-track"><div id="match-fill" class="match-fill"></div></div>
+            <div id="match-pct" class="match-pct">0%</div>
+          </div>
+        </div>
+
+        <!-- Matrix Editor Panel -->
+        <div class="panel-card">
+          <div class="matrix-row-header">
+            <span class="card-title">2×2 TRANSFORM MATRIX</span>
+            <div class="seg-group">
+              <button id="edit-single" class="seg-btn active" type="button">M</button>
+              <button id="edit-compose" class="seg-btn" type="button">A·B</button>
+            </div>
+          </div>
+
+          <!-- Compose Mode Controls -->
+          <div id="compose-controls" class="hidden-el" style="display:flex; flex-direction:column; gap:7px;">
+            <div class="compose-tabs">
+              <button id="tab-mat-a" class="mat-tab active-a" type="button">EDIT A</button>
+              <button id="tab-mat-b" class="mat-tab" type="button">EDIT B</button>
+            </div>
+            <button id="btn-swap-order" class="swap-order-btn" type="button">
+              <span>ORDER: <strong id="order-label">A · B</strong></span>
+              <span>⇄ SWAP</span>
+            </button>
+            <div class="product-readout">
+              <span id="product-eq">M = A·B = [1, 0; 0, 1]</span>
+              <span id="commute-badge" class="commute-pill eq">AB = BA</span>
+            </div>
+          </div>
+
+          <div class="col-tags">
+            <span class="col-tag-i" id="col-i-label">î (a, c)</span>
+            <span class="col-tag-j" id="col-j-label">ĵ (b, d)</span>
+          </div>
+
+          <div class="matrix-bracket-box">
+            <div class="entry-cell col-i">
+              <button class="step-btn" data-entry="a" data-delta="-0.5" type="button">−</button>
+              <input id="in-a" class="entry-input" type="number" step="0.5" value="1" aria-label="Matrix entry a">
+              <button class="step-btn" data-entry="a" data-delta="0.5" type="button">+</button>
+            </div>
+            <div class="entry-cell col-j">
+              <button class="step-btn" data-entry="b" data-delta="-0.5" type="button">−</button>
+              <input id="in-b" class="entry-input" type="number" step="0.5" value="0" aria-label="Matrix entry b">
+              <button class="step-btn" data-entry="b" data-delta="0.5" type="button">+</button>
+            </div>
+            <div class="entry-cell col-i">
+              <button class="step-btn" data-entry="c" data-delta="-0.5" type="button">−</button>
+              <input id="in-c" class="entry-input" type="number" step="0.5" value="0" aria-label="Matrix entry c">
+              <button class="step-btn" data-entry="c" data-delta="0.5" type="button">+</button>
+            </div>
+            <div class="entry-cell col-j">
+              <button class="step-btn" data-entry="d" data-delta="-0.5" type="button">−</button>
+              <input id="in-d" class="entry-input" type="number" step="0.5" value="1" aria-label="Matrix entry d">
+              <button class="step-btn" data-entry="d" data-delta="0.5" type="button">+</button>
+            </div>
+          </div>
+
+          <div class="presets-grid">
+            <button class="preset-btn" data-preset="scale2" type="button">Scale 2×</button>
+            <button class="preset-btn" data-preset="rot90" type="button">Rot 90°</button>
+            <button class="preset-btn" data-preset="rot45" type="button">Rot 45°</button>
+            <button class="preset-btn" data-preset="shearX" type="button">Shear X</button>
+            <button class="preset-btn" data-preset="reflectY" type="button">Reflect Y</button>
+            <button class="preset-btn" data-preset="identity" type="button">Identity</button>
+          </div>
+        </div>
+
+        <!-- Determinant & Area Scaling Panel -->
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="card-title">DETERMINANT &amp; AREA</span>
+            <span class="det-big" id="det-val">1.00</span>
+          </div>
+          <div class="det-formula">
+            <span id="det-eq">det(M) = (1)(1) − (0)(0)</span>
+            <span id="det-area">Area ×1.00</span>
+          </div>
+          <div class="det-status" id="det-status">PRESERVES ORIENTATION</div>
+          <div class="det-explain" id="det-explain">Unit square area scales by |det(M)| = 1.00×.</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-frame">
+      <div class="title-kicker">2D LINEAR ALGEBRA SHADER STUDIO</div>
+      <h1 class="title-heading">MATRIX <span>SHADER BENCH</span></h1>
+      <p class="title-sub">
+        Edit live 2×2 matrices to scale, rotate, shear, and reflect an animated sprite. Compose A·B vs B·A to see why order matters, and watch the determinant measure area scaling in real time.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill"><b class="c">î</b> &amp; <b class="m">ĵ</b> Basis Vectors</span>
+        <span class="title-pill"><b class="a">A·B ≠ B·A</b> Composition</span>
+        <span class="title-pill"><b class="c">det(M)</b> = Area Scale</span>
+      </div>
+      <button id="btn-start" class="start-cta" type="button">LAUNCH BENCH</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

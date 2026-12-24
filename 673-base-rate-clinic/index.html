@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Base-Rate Clinic — Bayes' Theorem &amp; Diagnostic Triage</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="clinic-app is-title">
+    <!-- Top Clinic HUD -->
+    <header id="hud-bar" class="hud-bar" aria-label="Clinic status bar">
+      <div class="hud-left">
+        <div class="clinic-brand">
+          <span class="brand-cross" aria-hidden="true">+</span>
+          <span class="brand-title">BASE-RATE CLINIC</span>
+        </div>
+        <button id="btn-departments" class="hud-chip hud-btn" type="button" title="Switch Hospital Department">
+          <span class="chip-dot"></span>
+          <span id="hud-dept-label">General Screening</span>
+          <span class="chip-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-timer-pill" class="hud-timer hidden" role="timer" aria-live="polite">
+          <span class="timer-dot"></span>
+          <span class="timer-label">OUTBREAK</span>
+          <span id="hud-timer-value" class="mono">01:30</span>
+        </div>
+        <div id="hud-case-pill" class="hud-case-pill">
+          <span id="hud-case-name">Case 1.1: Rare Condition Screen</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-stat" title="Public Trust Stars">
+          <span class="star-icon" aria-hidden="true">★</span>
+          <span id="hud-stars" class="mono">0</span>
+        </div>
+        <div class="hud-stat" title="Diagnostic Score">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="mono">0</span>
+        </div>
+        <button id="btn-mute" class="hud-icon-btn" type="button" aria-label="Toggle audio" title="Toggle audio (M)">
+          <span id="mute-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Clinic Workspace -->
+    <main id="workspace" class="workspace">
+      <!-- Left Column: 1,000-Person Frequency Matrix -->
+      <section class="panel matrix-panel" aria-label="1,000-Person Frequency Matrix">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="matrix-title" class="panel-title">1,000-Person Cohort Grid</h2>
+            <span id="matrix-subtitle" class="panel-subtitle">Click or hover branches &amp; icons to inspect</span>
+          </div>
+          <div id="matrix-phase-badge" class="phase-badge">STEP 1: FREQUENCY TREE</div>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="grid-canvas" aria-label="1,000 person frequency icon matrix"></canvas>
+          <div id="grid-callout" class="grid-callout hidden" aria-live="polite"></div>
+        </div>
+
+        <div class="matrix-legend" id="matrix-legend" role="group" aria-label="Cohort filter legend">
+          <button class="legend-chip" data-group="tp" type="button">
+            <span class="swatch swatch-tp"></span>
+            <span>True Pos</span>
+            <strong id="leg-tp" class="mono">?</strong>
+          </button>
+          <button class="legend-chip" data-group="fp" type="button">
+            <span class="swatch swatch-fp"></span>
+            <span>False Pos</span>
+            <strong id="leg-fp" class="mono">?</strong>
+          </button>
+          <button class="legend-chip" data-group="fn" type="button">
+            <span class="swatch swatch-fn"></span>
+            <span>False Neg</span>
+            <strong id="leg-fn" class="mono">?</strong>
+          </button>
+          <button class="legend-chip" data-group="tn" type="button">
+            <span class="swatch swatch-tn"></span>
+            <span>True Neg</span>
+            <strong id="leg-tn" class="mono">?</strong>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Case Brief, Natural-Frequency Tree & Posterior / Confirmatory Panel -->
+      <section class="panel analysis-panel" aria-label="Diagnostic Analysis">
+        <!-- Clinical Parameters Strip -->
+        <div class="brief-strip" id="brief-strip">
+          <div class="brief-metric">
+            <span class="metric-label">BASE RATE</span>
+            <span id="brief-prevalence" class="metric-value mono">1 in 500 (0.2%)</span>
+          </div>
+          <div class="brief-metric">
+            <span class="metric-label">SENSITIVITY</span>
+            <span id="brief-sensitivity" class="metric-value mono">100%</span>
+          </div>
+          <div class="brief-metric">
+            <span class="metric-label">SPECIFICITY</span>
+            <span id="brief-specificity" class="metric-value mono">99% (1% FP)</span>
+          </div>
+        </div>
+
+        <!-- Step 1: Natural-Frequency Tree Diagram -->
+        <div id="tree-section" class="tree-section">
+          <div class="section-row">
+            <h3 class="section-heading">Natural-Frequency Tree (1,000 People)</h3>
+            <button id="btn-hint" class="btn-ghost" type="button">Hint</button>
+          </div>
+
+          <div class="tree-diagram" id="tree-diagram">
+            <!-- Root Node -->
+            <div class="tree-level tree-root-level">
+              <div class="tree-node node-root" data-group="all" tabindex="0">
+                <span class="node-label">Population</span>
+                <span class="node-fixed mono">1,000</span>
+              </div>
+            </div>
+
+            <!-- Connector Tier 1 -->
+            <svg class="tree-svg" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M200,0 C200,14 100,14 100,28" class="tree-wire wire-sick" />
+              <path d="M200,0 C200,14 300,14 300,28" class="tree-wire wire-healthy" />
+            </svg>
+
+            <!-- Level 1: Sick vs Healthy -->
+            <div class="tree-level tree-mid-level">
+              <div class="tree-node node-sick" data-group="sick" id="node-sick">
+                <div class="node-head">
+                  <span class="node-label">Sick</span>
+                  <span id="rate-sick" class="node-rate mono">0.2%</span>
+                </div>
+                <div class="stepper-row">
+                  <button class="step-btn" data-field="sick" data-delta="-1" type="button" aria-label="Decrease sick">−</button>
+                  <input id="input-sick" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="Number of sick people">
+                  <button class="step-btn" data-field="sick" data-delta="1" type="button" aria-label="Increase sick">+</button>
+                </div>
+              </div>
+
+              <div class="tree-node node-healthy" data-group="healthy" id="node-healthy">
+                <div class="node-head">
+                  <span class="node-label">Healthy</span>
+                  <span id="rate-healthy" class="node-rate mono">99.8%</span>
+                </div>
+                <div class="stepper-row">
+                  <button class="step-btn" data-field="healthy" data-delta="-1" type="button" aria-label="Decrease healthy">−</button>
+                  <input id="input-healthy" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="Number of healthy people">
+                  <button class="step-btn" data-field="healthy" data-delta="1" type="button" aria-label="Increase healthy">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Connector Tier 2 -->
+            <svg class="tree-svg" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M100,0 C100,14 50,14 50,28" class="tree-wire wire-tp" />
+              <path d="M100,0 C100,14 150,14 150,28" class="tree-wire wire-fn" />
+              <path d="M300,0 C300,14 250,14 250,28" class="tree-wire wire-fp" />
+              <path d="M300,0 C300,14 350,14 350,28" class="tree-wire wire-tn" />
+            </svg>
+
+            <!-- Level 2: TP, FN, FP, TN -->
+            <div class="tree-level tree-leaf-level">
+              <div class="tree-node node-leaf node-tp" data-group="tp" id="node-tp">
+                <div class="node-head">
+                  <span class="node-label">Test +</span>
+                  <span class="node-tag tag-tp">TP</span>
+                </div>
+                <div class="stepper-row compact">
+                  <button class="step-btn" data-field="tp" data-delta="-1" type="button" aria-label="Decrease true positives">−</button>
+                  <input id="input-tp" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="True positives">
+                  <button class="step-btn" data-field="tp" data-delta="1" type="button" aria-label="Increase true positives">+</button>
+                </div>
+              </div>
+
+              <div class="tree-node node-leaf node-fn" data-group="fn" id="node-fn">
+                <div class="node-head">
+                  <span class="node-label">Test −</span>
+                  <span class="node-tag tag-fn">FN</span>
+                </div>
+                <div class="stepper-row compact">
+                  <button class="step-btn" data-field="fn" data-delta="-1" type="button" aria-label="Decrease false negatives">−</button>
+                  <input id="input-fn" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="False negatives">
+                  <button class="step-btn" data-field="fn" data-delta="1" type="button" aria-label="Increase false negatives">+</button>
+                </div>
+              </div>
+
+              <div class="tree-node node-leaf node-fp" data-group="fp" id="node-fp">
+                <div class="node-head">
+                  <span class="node-label">Test +</span>
+                  <span class="node-tag tag-fp">FP</span>
+                </div>
+                <div class="stepper-row compact">
+                  <button class="step-btn" data-field="fp" data-delta="-1" type="button" aria-label="Decrease false positives">−</button>
+                  <input id="input-fp" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="False positives">
+                  <button class="step-btn" data-field="fp" data-delta="1" type="button" aria-label="Increase false positives">+</button>
+                </div>
+              </div>
+
+              <div class="tree-node node-leaf node-tn" data-group="tn" id="node-tn">
+                <div class="node-head">
+                  <span class="node-label">Test −</span>
+                  <span class="node-tag tag-tn">TN</span>
+                </div>
+                <div class="stepper-row compact">
+                  <button class="step-btn" data-field="tn" data-delta="-1" type="button" aria-label="Decrease true negatives">−</button>
+                  <input id="input-tn" class="num-input mono" type="number" inputmode="numeric" min="0" max="1000" placeholder="?" aria-label="True negatives">
+                  <button class="step-btn" data-field="tn" data-delta="1" type="button" aria-label="Increase true negatives">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tree-action-bar" class="action-bar">
+            <button id="btn-verify-tree" class="btn-primary" type="button">Verify Frequency Tree</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Posterior Probability Calculation -->
+        <div id="posterior-section" class="posterior-section hidden">
+          <div class="formula-card" data-group="positives">
+            <div class="formula-title">Compute Posterior Probability: <strong>P(Sick | Test +)</strong></div>
+            <div class="formula-eq mono">
+              <span>True Positives</span>
+              <span class="eq-div">÷</span>
+              <span>Total Positives (<span id="post-tp-num">2</span> + <span id="post-fp-num">10</span> = <span id="post-tot-num">12</span>)</span>
+            </div>
+            <div class="posterior-input-row">
+              <label for="input-posterior" class="sr-only">Posterior probability percentage or fraction</label>
+              <input id="input-posterior" class="posterior-input mono" type="text" inputmode="decimal" placeholder="e.g. 16.7% or 2/12" autocomplete="off">
+              <button id="btn-verify-posterior" class="btn-primary" type="button">Submit Diagnosis</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Second Confirmatory Test -->
+        <div id="confirm-section" class="confirm-section hidden">
+          <div class="confirm-card">
+            <div class="confirm-header">
+              <div>
+                <div class="confirm-kicker">FIRST SCREEN RESULT</div>
+                <div class="confirm-stat">
+                  <span id="first-post-val" class="mono">16.7%</span>
+                  <span class="confirm-note">chance a positive patient is actually sick</span>
+                </div>
+              </div>
+              <div class="confirm-arrow" aria-hidden="true">→</div>
+              <div class="confirm-target">
+                <div class="confirm-kicker">SECOND TEST</div>
+                <div id="confirm-spec-val" class="mono confirm-spec">100% Sens / 99% Spec</div>
+              </div>
+            </div>
+
+            <div class="certainty-meter" aria-label="Diagnostic certainty meter">
+              <div class="meter-labels">
+                <span>Diagnostic Certainty</span>
+                <strong id="certainty-pct" class="mono">16.7%</strong>
+              </div>
+              <div class="meter-track">
+                <div id="certainty-fill" class="meter-fill" style="width: 16.7%"></div>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button id="btn-run-confirm" class="btn-accent" type="button">Run 2nd Confirmatory Test</button>
+              <button id="btn-next-case" class="btn-primary hidden" type="button">Next Triage Case →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback & Educational Insight Banner -->
+        <div id="feedback-banner" class="feedback-banner info" role="status" aria-live="polite">
+          <span class="feedback-icon" id="feedback-icon">i</span>
+          <p id="feedback-text">Populate the 1,000-person tree branches using the base rate, sensitivity, and specificity above.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Screen Overlay (Over Live Animated Matrix) -->
+    <div id="title-overlay" class="overlay title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="title-card">
+        <div class="title-badge">MEDICAL DECISION ANALYTICS</div>
+        <h1 id="title-heading" class="title-heading">BASE-RATE CLINIC</h1>
+        <p class="title-tagline">
+          Map 1,000-person natural-frequency grids, defeat base-rate neglect, and watch confirmatory testing transform diagnostic certainty.
+        </p>
+        <div class="title-features">
+          <div class="feat-pill"><span class="swatch swatch-tp"></span>1,000-Icon Matrix</div>
+          <div class="feat-pill"><span class="swatch swatch-fp"></span>Bayes' Tree Diagrams</div>
+          <div class="feat-pill"><span class="swatch swatch-star"></span>4 Hospital Departments</div>
+        </div>
+        <button id="btn-start" class="btn-start" type="button">START TRIAGE SHIFT</button>
+        <div id="title-continue-note" class="title-note hidden"></div>
+      </div>
+    </div>
+
+    <!-- Department & Case Selector Modal -->
+    <div id="dept-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dept-modal-title">
+      <div class="modal-card dept-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="dept-modal-title" class="modal-title">Hospital Departments</h2>
+            <p class="modal-sub">Earn Public Trust Stars (★) to unlock specialized triage units.</p>
+          </div>
+          <button id="btn-close-dept" class="hud-icon-btn" type="button" aria-label="Close departments">✕</button>
+        </div>
+        <div id="dept-grid" class="dept-grid"></div>
+      </div>
+    </div>
+
+    <!-- Shift Complete / Outbreak Timeout Overlay -->
+    <div id="summary-overlay" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-card summary-card">
+        <div id="summary-kicker" class="title-badge">TRIAGE BATCH COMPLETE</div>
+        <h2 id="summary-title" class="modal-title">Clinic Report</h2>
+        <div id="summary-stars" class="summary-stars" aria-label="Stars earned">★★★</div>
+        <p id="summary-text" class="summary-text"></p>
+        <div class="summary-stats">
+          <div class="sum-stat">
+            <span class="metric-label">1ST SCREEN</span>
+            <strong id="sum-first" class="mono">16.7%</strong>
+          </div>
+          <div class="sum-stat">
+            <span class="metric-label">2ND CONFIRM</span>
+            <strong id="sum-second" class="mono">95.2%</strong>
+          </div>
+          <div class="sum-stat">
+            <span class="metric-label">SCORE</span>
+            <strong id="sum-score" class="mono">+450</strong>
+          </div>
+        </div>
+        <div class="action-bar summary-actions">
+          <button id="btn-summary-retry" class="btn-ghost" type="button">Replay Case</button>
+          <button id="btn-summary-next" class="btn-primary" type="button">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

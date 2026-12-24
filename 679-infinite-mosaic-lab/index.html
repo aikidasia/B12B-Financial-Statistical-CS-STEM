@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Infinite Mosaic Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090d1a;
+      --panel-bg: rgba(13, 19, 36, 0.88);
+      --panel-border: rgba(120, 170, 225, 0.24);
+      --gold: #f0c96e;
+      --gold-dim: rgba(240, 201, 110, 0.28);
+      --cyan: #5be4ff;
+      --emerald: #44e5a8;
+      --crimson: #ff5b73;
+      --text-main: #edf2ff;
+      --text-muted: #9eb0d1;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    #stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+    }
+
+    #studio-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Stage Floating Top-Left Pill (kept clear of phone host menu via safe padding) */
+    #stage-hud-top {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(10, 15, 30, 0.82);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-chip-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hud-chip-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    .hud-chip-val.cyan { color: var(--cyan); }
+    .hud-chip-val.emerald { color: var(--emerald); }
+    .hud-chip-val.crimson { color: var(--crimson); }
+
+    .lives-dots {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .life-gem {
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(91, 228, 255, 0.7);
+      transition: opacity 0.25s, transform 0.25s, background 0.25s;
+    }
+
+    .life-gem.lost {
+      background: rgba(158, 176, 209, 0.22);
+      box-shadow: none;
+      transform: rotate(45deg) scale(0.75);
+    }
+
+    /* Stage Feedback Banner */
+    #feedback-banner {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(11, 17, 34, 0.95);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-main);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 12;
+      max-width: min(88%, 460px);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    #feedback-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #feedback-banner.success {
+      border-color: var(--emerald);
+      color: #d7fff0;
+    }
+
+    #feedback-banner.danger {
+      border-color: var(--crimson);
+      color: #ffd9df;
+    }
+
+    /* Right Control Studio Console */
+    #control-panel {
+      width: 360px;
+      flex: 0 0 360px;
+      height: 100%;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 8;
+      overflow-y: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: rgba(7, 11, 24, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 3px;
+      flex: 1;
+    }
+
+    .mode-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(91, 228, 255, 0.22), rgba(240, 201, 110, 0.2));
+      color: var(--text-main);
+      box-shadow: inset 0 0 0 1px rgba(91, 228, 255, 0.45);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(11, 17, 34, 0.85);
+      color: var(--text-main);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.18s, background 0.18s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(240, 201, 110, 0.14);
+      outline: none;
+    }
+
+    .card {
+      background: rgba(8, 13, 27, 0.72);
+      border: 1px solid rgba(120, 170, 225, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card.challenge-card {
+      border-color: rgba(240, 201, 110, 0.42);
+      background: linear-gradient(160deg, rgba(240, 201, 110, 0.08), rgba(10, 16, 34, 0.85));
+    }
+
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .challenge-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .challenge-prompt {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .sigma-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(6, 10, 22, 0.78);
+      border: 1px solid rgba(91, 228, 255, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .sigma-expr {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .sigma-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      margin-right: 2px;
+    }
+
+    .sigma-bound {
+      font-size: 10px;
+      color: var(--cyan);
+    }
+
+    .sigma-glyph {
+      font-size: 22px;
+      color: var(--gold);
+      line-height: 0.92;
+    }
+
+    .sum-readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .readout-box {
+      background: rgba(6, 10, 22, 0.72);
+      border: 1px solid rgba(120, 170, 225, 0.18);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+
+    .readout-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .readout-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .readout-value.gold { color: var(--gold); }
+    .readout-value.emerald { color: var(--emerald); }
+    .readout-value.crimson { color: var(--crimson); }
+
+    /* Sliders & Steppers */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .control-label {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .control-label span {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 12px;
+    }
+
+    .control-val-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(240, 201, 110, 0.12);
+      border: 1px solid rgba(240, 201, 110, 0.28);
+      border-radius: 6px;
+      padding: 2px 7px;
+    }
+
+    .control-val-pill.danger {
+      color: var(--crimson);
+      background: rgba(255, 91, 115, 0.14);
+      border-color: rgba(255, 91, 115, 0.45);
+    }
+
+    .slider-stepper {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(18, 28, 54, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(91, 228, 255, 0.16);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(120, 170, 225, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #090d1a;
+      box-shadow: 0 0 10px rgba(240, 201, 110, 0.65);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Style & Preset Pills */
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #sandbox-presets-card .pill-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .pill-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(12, 19, 38, 0.82);
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+      text-align: center;
+    }
+
+    .pill-btn:hover {
+      border-color: rgba(91, 228, 255, 0.55);
+      color: var(--text-main);
+    }
+
+    .pill-btn.active {
+      background: rgba(91, 228, 255, 0.18);
+      border-color: var(--cyan);
+      color: var(--text-main);
+    }
+
+    /* Primary Actions */
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(240, 201, 110, 0.7);
+      background: linear-gradient(135deg, #d7a645, #f0c96e);
+      color: #0b1020;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(240, 201, 110, 0.28);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(16, 25, 48, 0.88);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      background: rgba(91, 228, 255, 0.14);
+    }
+
+    /* Full-Screen Overlays (Title & Game Over) */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 16, 34, 0.56), rgba(6, 9, 20, 0.86));
+      backdrop-filter: blur(4px);
+      transition: opacity 0.28s ease;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .overlay-card {
+      width: min(460px, 94vw);
+      background: rgba(11, 17, 34, 0.9);
+      border: 1px solid rgba(240, 201, 110, 0.45);
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(91, 228, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .overlay-badge {
+      align-self: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(91, 228, 255, 0.12);
+      border: 1px solid rgba(91, 228, 255, 0.32);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .overlay-title {
+      font-size: clamp(28px, 4.5vw, 40px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.08;
+      background: linear-gradient(135deg, #fff5d6, #f0c96e 48%, #5be4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .overlay-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.48;
+    }
+
+    .overlay-formula {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold);
+      background: rgba(7, 11, 24, 0.8);
+      border: 1px solid rgba(240, 201, 110, 0.25);
+      border-radius: 10px;
+      padding: 9px 10px;
+      white-space: nowrap;
+    }
+
+    .overlay-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .overlay-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: rgba(7, 11, 24, 0.78);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 9px 6px;
+    }
+
+    .stat-tile-lbl {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-tile-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .hidden-el {
+      display: none !important;
+    }
+
+    #app.screen-title #control-panel,
+    #app.screen-title #stage-hud-top {
+      display: none;
+    }
+
+    /* Compact responsive adjustments for narrow editor pane (~820px) & phone landscape (844x390) */
+    @media (max-width: 920px) {
+      #control-panel {
+        width: 310px;
+        flex: 0 0 310px;
+        padding: 10px 10px;
+        gap: 7px;
+      }
+      .card { padding: 8px 10px; gap: 5px; }
+      .challenge-title { font-size: 14px; }
+      .challenge-prompt { font-size: 12px; }
+      .readout-value { font-size: 13.5px; }
+    }
+
+    @media (max-height: 460px) {
+      #control-panel {
+        width: 360px;
+        flex: 0 0 360px;
+        padding: 5px 8px;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .mode-btn { padding: 4px 8px; font-size: 12px; }
+      .icon-btn { width: 30px; height: 30px; font-size: 14px; }
+      .card { padding: 5px 8px; gap: 3px; border-radius: 9px; }
+      .card-kicker { font-size: 10px; }
+      .challenge-title { font-size: 12.5px; }
+      .challenge-prompt { display: none; }
+      .sigma-display { padding: 4px 7px; }
+      .sigma-glyph { font-size: 16px; }
+      .sigma-bound { font-size: 9px; }
+      .sigma-expr { font-size: 11.5px; }
+      .sum-readouts { gap: 5px; }
+      .readout-box { padding: 3px 6px; }
+      .readout-label { font-size: 9.5px; }
+      .readout-value { font-size: 12px; margin-top: 0; }
+      .control-group { gap: 2px; }
+      .control-row-top { font-size: 11.5px; }
+      .control-val-pill { font-size: 11px; padding: 1px 6px; }
+      .step-btn { width: 24px; height: 24px; font-size: 13px; border-radius: 6px; }
+      input[type="range"] { height: 5px; }
+      input[type="range"]::-webkit-slider-thumb { width: 14px; height: 14px; }
+      .btn-primary, .btn-secondary { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+      .pill-btn { padding: 4px 6px; font-size: 11px; border-radius: 6px; }
+      .overlay-card { padding: 14px 18px; gap: 8px; }
+      .overlay-title { font-size: 25px; }
+      .overlay-desc { font-size: 12px; }
+      .hud-chip { padding: 3px 7px; font-size: 11px; gap: 5px; }
+      .hud-chip-val { font-size: 12px; }
+      .life-gem { width: 9px; height: 9px; }
+    }
+
+    /* Portrait narrow fallback */
+    @media (max-width: 640px) and (orientation: portrait) {
+      #app { flex-direction: column; }
+      #stage-wrap { flex: 1 1 50%; }
+      #control-panel {
+        width: 100%;
+        flex: 0 0 50%;
+        border-left: none;
+        border-top: 1px solid var(--panel-border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <canvas id="studio-canvas"></canvas>
+
+      <div id="stage-hud-top">
+        <div id="challenge-hud-chips" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div class="hud-chip">
+            <span class="hud-chip-label">Score</span>
+            <span class="hud-chip-val" id="hud-score">0</span>
+          </div>
+          <div class="hud-chip">
+            <span class="hud-chip-label">Streak</span>
+            <span class="hud-chip-val cyan" id="hud-streak">×1</span>
+          </div>
+          <div class="hud-chip" id="hud-lives-chip">
+            <span class="hud-chip-label">Shields</span>
+            <span class="lives-dots" id="hud-lives">
+              <span class="life-gem"></span>
+              <span class="life-gem"></span>
+              <span class="life-gem"></span>
+            </span>
+          </div>
+        </div>
+        <div id="sandbox-hud-chip" class="hud-chip hidden-el">
+          <span class="hud-chip-label">Studio</span>
+          <span class="hud-chip-val emerald">OPEN SANDBOX</span>
+        </div>
+      </div>
+
+      <div id="feedback-banner" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside id="control-panel">
+      <div class="panel-header">
+        <div class="mode-switch" role="tablist" aria-label="Game Mode">
+          <button id="btn-mode-challenge" class="mode-btn active" role="tab" aria-selected="true">Challenge</button>
+          <button id="btn-mode-sandbox" class="mode-btn" role="tab" aria-selected="false">Sandbox</button>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+      </div>
+
+      <!-- Challenge Card -->
+      <section id="challenge-card" class="card challenge-card">
+        <div class="card-kicker">
+          <span id="challenge-stage-lbl">Challenge 1 / 12</span>
+          <span id="challenge-target-lbl">Target S∞ = 1.00</span>
+        </div>
+        <div id="challenge-title" class="challenge-title">Classic Halving Series</div>
+        <div id="challenge-prompt" class="challenge-prompt">Tune a₁ and r so the shrinking squares converge cleanly to the glowing limit line.</div>
+      </section>
+
+      <!-- Sandbox Presets Card -->
+      <section id="sandbox-presets-card" class="card hidden-el">
+        <div class="card-kicker">
+          <span>Series Presets</span>
+          <span style="color:var(--cyan);">Explore |r| &lt; 1 vs |r| ≥ 1</span>
+        </div>
+        <div class="pill-row">
+          <button class="pill-btn" data-preset="halving">1/2 + 1/4…</button>
+          <button class="pill-btn" data-preset="thirds">0.6, r=0.2</button>
+          <button class="pill-btn" data-preset="alternating">Alternating</button>
+          <button class="pill-btn" data-preset="diverge">Diverge r=1.1</button>
+        </div>
+      </section>
+
+      <!-- Live Sigma Notation & Convergence Readout -->
+      <section class="card">
+        <div class="sigma-display">
+          <div class="sigma-expr">
+            <span class="sigma-stack">
+              <span class="sigma-bound" id="sigma-upper">∞</span>
+              <span class="sigma-glyph">Σ</span>
+              <span class="sigma-bound" id="sigma-lower">n=1</span>
+            </span>
+            <span id="sigma-term">0.50 · (0.50)ⁿ⁻¹</span>
+          </div>
+          <span id="convergence-badge" class="control-val-pill">CONVERGES</span>
+        </div>
+
+        <div class="sum-readouts">
+          <div class="readout-box">
+            <div class="readout-label" id="partial-sum-lbl">Partial Sum S₁₂</div>
+            <div class="readout-value" id="partial-sum-val">0.9998</div>
+          </div>
+          <div class="readout-box">
+            <div class="readout-label">Limit S∞ = a₁/(1−r)</div>
+            <div class="readout-value gold" id="limit-sum-val">1.0000</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parameter Sliders & Steppers -->
+      <section class="card">
+        <div class="control-group">
+          <div class="control-row-top">
+            <label class="control-label" for="slider-a1">First Term a₁ <span id="lock-a1-tag"></span></label>
+            <span class="control-val-pill" id="val-a1">0.50 (1/2)</span>
+          </div>
+          <div class="slider-stepper">
+            <button id="a1-dec" class="step-btn" aria-label="Decrease a1">−</button>
+            <input id="slider-a1" type="range" min="0.05" max="1.00" step="0.05" value="0.50">
+            <button id="a1-inc" class="step-btn" aria-label="Increase a1">+</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row-top">
+            <label class="control-label" for="slider-r">Common Ratio r <span id="lock-r-tag"></span></label>
+            <span class="control-val-pill" id="val-r">0.50 (1/2)</span>
+          </div>
+          <div class="slider-stepper">
+            <button id="r-dec" class="step-btn" aria-label="Decrease r">−</button>
+            <input id="slider-r" type="range" min="-0.95" max="1.25" step="0.05" value="0.50">
+            <button id="r-inc" class="step-btn" aria-label="Increase r">+</button>
+          </div>
+        </div>
+
+        <div class="control-group" id="terms-control-group">
+          <div class="control-row-top">
+            <label class="control-label" for="slider-n">Terms N</label>
+            <span class="control-val-pill" id="val-n">12</span>
+          </div>
+          <div class="slider-stepper">
+            <button id="n-dec" class="step-btn" aria-label="Decrease N">−</button>
+            <input id="slider-n" type="range" min="1" max="20" step="1" value="12">
+            <button id="n-inc" class="step-btn" aria-label="Increase N">+</button>
+          </div>
+        </div>
+
+        <div class="pill-row">
+          <button id="btn-style-squares" class="pill-btn active">◼ Shrinking Squares</button>
+          <button id="btn-style-snowflake" class="pill-btn">❄ Fractal Snowflake</button>
+        </div>
+      </section>
+
+      <div class="action-row">
+        <button id="btn-primary-action" class="btn-primary">Tile &amp; Verify</button>
+        <button id="btn-secondary-action" class="btn-secondary">Reset</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Title Overlay (sits cleanly over the live animated mosaic world) -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="overlay-card">
+      <div class="overlay-badge">Geometric Series Studio</div>
+      <h1 class="overlay-title">INFINITE MOSAIC LAB</h1>
+      <p class="overlay-desc">
+        Tile shrinking squares and fractal snowflakes inside a finite 1×1 frame.
+        Tune first term <strong>a₁</strong> and common ratio <strong>r</strong> to prove visually why infinite sums converge when <strong>|r| &lt; 1</strong> and shatter the grid when <strong>|r| ≥ 1</strong>.
+      </p>
+      <div class="overlay-formula">S∞ = Σ a₁ · rⁿ⁻¹ = a₁ / (1 − r) &nbsp;for |r| &lt; 1</div>
+      <div class="overlay-actions">
+        <button id="btn-start-challenge" class="btn-primary">Start Challenge</button>
+        <button id="btn-start-sandbox" class="btn-secondary">Open Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <div class="overlay-badge" style="color:var(--crimson); border-color:rgba(255,91,115,0.4); background:rgba(255,91,115,0.12);">Grid Shattered</div>
+      <h2 class="overlay-title">STUDIO RUN COMPLETE</h2>
+      <p class="overlay-desc" id="gameover-reason">
+        Divergent series overfilled the 1×1 frame and depleted your studio shields.
+      </p>
+      <div class="overlay-stats">
+        <div class="stat-tile">
+          <div class="stat-tile-lbl">Score</div>
+          <div class="stat-tile-val" id="go-score">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-lbl">Best Streak</div>
+          <div class="stat-tile-val" id="go-streak">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-tile-lbl">High Score</div>
+          <div class="stat-tile-val" id="go-high">0</div>
+        </div>
+      </div>
+      <div class="overlay-actions">
+        <button id="btn-retry-challenge" class="btn-primary">Try Again</button>
+        <button id="btn-go-sandbox" class="btn-secondary">Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

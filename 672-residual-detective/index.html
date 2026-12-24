@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Residual Detective</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060b14;
+      --bg-panel: #0b1424;
+      --bg-card: rgba(12, 24, 42, 0.92);
+      --border: rgba(56, 189, 248, 0.26);
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text: #e2e8f0;
+      --muted: #8aa4c2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+    }
+
+    #app {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    #app.title-mode .top-bar,
+    #app.title-mode .action-bar,
+    #app.title-mode .telemetry-col {
+      display: none;
+    }
+
+    /* Top Console HUD Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #0d1a2e 0%, #091322 100%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .case-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .case-badge {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      color: #67e8f9;
+      white-space: nowrap;
+    }
+
+    .case-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.05em;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-center {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+    }
+
+    .hud-metric .lbl {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .hud-metric .val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .hud-metric .val.low-time {
+      color: #fb7185;
+      animation: blink 0.8s infinite;
+    }
+
+    .hud-metric .val.streak {
+      color: #34d399;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .rank-chip {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .mute-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #bae6fd;
+      background: rgba(15, 29, 51, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 5px;
+      padding: 6px 10px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    .mute-btn.muted {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 10px;
+      padding: 10px 14px 12px;
+    }
+
+    .stage-col {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .canvas-shell {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #070e1a;
+      box-shadow: inset 0 0 28px rgba(34, 211, 238, 0.06);
+    }
+
+    #main-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .action-prompt {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 9px 14px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #f8fafc;
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ecfdf5;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.55);
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #0b1424;
+      border-color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+      color: #fff1f2;
+      border-color: #fda4af;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(15, 29, 51, 0.9);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+
+    .drought-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+
+    /* Right Telemetry Sidebar */
+    .telemetry-col {
+      width: 296px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+    }
+
+    .panel-header.highlight {
+      color: #34d399;
+    }
+
+    /* Correlation r Gauge */
+    .r-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .r-number {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .r-strength {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .r-strength.strong { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); }
+    .r-strength.mod { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
+    .r-strength.weak { color: #fda4af; background: rgba(244, 63, 94, 0.18); }
+
+    .r-bar-wrap {
+      position: relative;
+      height: 12px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #f43f5e 0%, #334155 50%, #10b981 100%);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      margin-top: 2px;
+    }
+
+    .r-needle {
+      position: absolute;
+      top: -3px;
+      width: 6px;
+      height: 16px;
+      margin-left: -3px;
+      border-radius: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #ffffff;
+      transition: left 0.08s linear;
+    }
+
+    .r-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* SSR & Equation */
+    .ssr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .ssr-num {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .fit-pct {
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .fit-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+    }
+
+    .fit-bar-fill {
+      height: 100%;
+      width: 40%;
+      background: linear-gradient(90deg, #f59e0b, #22d3ee);
+      transition: width 0.07s linear;
+    }
+
+    .fit-bar-fill.optimal {
+      background: linear-gradient(90deg, #10b981, #6ee7b7);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+    }
+
+    .eq-box {
+      font-size: 12px;
+      color: #bae6fd;
+      background: rgba(7, 15, 28, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 5px;
+      padding: 5px 8px;
+      text-align: center;
+    }
+
+    /* Residual Plot Panel */
+    .residual-panel {
+      flex: 1;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .residual-canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #residual-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Overlays (Title, Summary, Game Over) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 10, 20, 0.72);
+      backdrop-filter: blur(5px);
+      z-index: 50;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 500px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(13, 27, 48, 0.96) 0%, rgba(8, 17, 32, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 211, 238, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .modal-kicker {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .modal-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 36px;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      color: #f8fafc;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.45);
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      max-width: 420px;
+    }
+
+    .stat-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      flex: 1;
+      min-width: 110px;
+      background: rgba(7, 15, 28, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-pill span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .stat-pill strong {
+      font-size: 14px;
+      color: #f8fafc;
+    }
+
+    .cta-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 13px 32px;
+      min-height: 48px;
+      border-radius: 8px;
+      border: 1px solid #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ecfdf5;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.48);
+      margin-top: 4px;
+    }
+
+    .cta-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .best-badge {
+      display: none;
+      font-size: 12px;
+      color: #fbbf24;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.45; }
+    }
+
+    /* Compact / Mobile Landscape (e.g. 844x390) */
+    @media (max-height: 460px), (max-width: 900px) {
+      .top-bar {
+        padding: 4px 10px 4px 52px; /* Leave top-left clear for host Play menu on phones */
+        min-height: 36px;
+      }
+      .case-title { font-size: 13px; }
+      .rank-chip { display: none; }
+      .workspace { padding: 6px 8px; gap: 6px; }
+      .telemetry-col { width: 228px; gap: 5px; }
+      .panel { padding: 6px 8px; gap: 4px; }
+      .r-number { font-size: 17px; }
+      .ssr-num { font-size: 14px; }
+      .action-bar { padding: 5px 8px; gap: 6px; }
+      .action-prompt { font-size: 11px; }
+      .btn { padding: 6px 10px; font-size: 12px; min-height: 36px; }
+      .modal-card { padding: 16px 20px; gap: 8px; }
+      .modal-title { font-size: 26px; }
+    }
+
+    /* Portrait Phone Fallback */
+    @media (max-width: 640px) and (orientation: portrait) {
+      .workspace { flex-direction: column; }
+      .telemetry-col { width: 100%; flex-direction: row; flex-wrap: wrap; }
+      .telemetry-col .panel { flex: 1; min-width: 140px; }
+      .residual-panel { min-height: 115px; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="title-mode">
+    <header class="top-bar">
+      <div class="case-meta">
+        <span id="hud-case-badge" class="case-badge">CASE 1/6 · CLIMATE</span>
+        <span id="hud-case-title" class="case-title">CORAL THERMAL STRESS</span>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-metric">
+          <span class="lbl">TIMER</span>
+          <span id="hud-timer" class="val">02:30</span>
+        </div>
+        <div class="hud-metric">
+          <span class="lbl">MULT</span>
+          <span id="hud-streak" class="val streak">1.00x</span>
+        </div>
+        <div class="hud-metric">
+          <span class="lbl">SCORE</span>
+          <span id="hud-score" class="val">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <span id="hud-rank" class="rank-chip">JUNIOR ANALYST</span>
+        <button id="mute-btn" class="mute-btn" type="button">AUDIO: ON</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-col">
+        <div class="canvas-shell">
+          <canvas id="main-canvas"></canvas>
+        </div>
+        <div class="action-bar">
+          <div id="action-prompt" class="action-prompt">
+            Drag handles A &amp; B to minimize the glowing squared-residual boxes.
+          </div>
+          <div id="action-buttons" class="action-buttons"></div>
+        </div>
+      </section>
+
+      <aside class="telemetry-col">
+        <div class="panel">
+          <div class="panel-header" style="gap:6px;">
+            <span>CORRELATION (r)</span>
+            <span id="r-strength" class="r-strength strong">STRONG POSITIVE</span>
+          </div>
+          <div class="r-readout">
+            <span id="r-value" class="r-number">+0.960</span>
+          </div>
+          <div class="r-bar-wrap">
+            <div id="r-needle" class="r-needle" style="left: 98%;"></div>
+          </div>
+          <div class="r-scale">
+            <span>-1.0</span>
+            <span>0.0</span>
+            <span>+1.0</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header" style="gap:6px;">
+            <span>SQUARED RESIDUALS</span>
+            <span id="fit-pct-value" class="fit-pct">0.0%</span>
+          </div>
+          <div class="ssr-row">
+            <span id="ssr-value" class="ssr-num">0.0</span>
+            <span style="font-size:10px;color:#8aa4c2;">MINIMIZE</span>
+          </div>
+          <div class="fit-bar">
+            <div id="fit-bar-fill" class="fit-bar-fill"></div>
+          </div>
+          <div id="eq-value" class="eq-box">ŷ = 0.00x + 0.00</div>
+        </div>
+
+        <div class="panel residual-panel">
+          <div id="residual-badge" class="panel-header">
+            <span>RESIDUAL PLOT</span>
+            <span>e = y − ŷ</span>
+          </div>
+          <div class="residual-canvas-wrap">
+            <canvas id="residual-canvas"></canvas>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="modal-kicker">QUANTITATIVE MODELING CONSOLE</div>
+      <h1 class="modal-title">RESIDUAL DETECTIVE</h1>
+      <p class="modal-subtitle">
+        Fit trend lines to shrink glowing squared-residual boxes, expose hidden curves in residual plots, quarantine high-leverage outliers, and survive data droughts.
+      </p>
+      <div id="title-best-score" class="best-badge"></div>
+      <button id="start-btn" class="cta-btn" type="button">LAUNCH CONSOLE</button>
+    </div>
+  </div>
+
+  <!-- Case Summary Overlay -->
+  <div id="summary-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div id="summary-badge" class="modal-kicker">CASE 1/6 COMPLETE</div>
+      <h2 id="summary-title" class="modal-title" style="font-size:26px;">CORAL THERMAL STRESS</h2>
+      <p id="summary-body" class="modal-subtitle"></p>
+      <div id="summary-stats" class="stat-row"></div>
+      <button id="summary-next-btn" class="cta-btn" type="button">NEXT CASE FILE →</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Final Report Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">MODELING AUDIT COMPLETE</div>
+      <h2 id="gameover-rank" class="modal-title" style="font-size:28px;">CHIEF STATISTICIAN</h2>
+      <div class="stat-row">
+        <div class="stat-pill">
+          <span>FINAL SCORE</span>
+          <strong id="gameover-score">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span>BEST SCORE</span>
+          <strong id="gameover-best">0</strong>
+        </div>
+      </div>
+      <div id="gameover-stats" class="stat-row"></div>
+      <button id="restart-btn" class="cta-btn" type="button">NEW AUDIT RUN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

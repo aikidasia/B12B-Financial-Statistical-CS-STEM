@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>House Edge Auditor — Expected Value Carnival Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Live Carnival Backdrop -->
+  <div id="backdrop-layer" aria-hidden="true"></div>
+
+  <!-- Full-Viewport Celebratory Actuarial Graph Shower Overlay -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <div class="carnival-ribbon">ACTUARIAL INSPECTION BUREAU</div>
+      <div class="title-hero-row">
+        <img src="assets/sprites/inspector_owl.png" alt="Actuarial Inspector Owl" class="title-mascot">
+        <div class="title-text-col">
+          <h1 class="game-title">HOUSE EDGE<br><span>AUDITOR</span></h1>
+          <p class="title-tagline">
+            Inspect carnival spinners, golden raffles &amp; extended warranties.
+            Compute exact <strong>Expected Value</strong> and fast-forward
+            <strong>1,000 Monte Carlo trials</strong> to expose hidden house edges!
+          </p>
+        </div>
+      </div>
+
+      <div class="title-case-preview">
+        <div class="preview-pill">
+          <img src="assets/sprites/icon_spinner.png" alt="">
+          <span>Rigged Spinner</span>
+        </div>
+        <div class="preview-pill">
+          <img src="assets/sprites/icon_raffle.png" alt="">
+          <span>Golden Raffle</span>
+        </div>
+        <div class="preview-pill">
+          <img src="assets/sprites/icon_warranty.png" alt="">
+          <span>Extended Warranty</span>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn-primary btn-start-cta" type="button">
+        START AUDIT
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Dashboard UI -->
+  <div id="dashboard" class="dashboard hidden">
+    <!-- Top Marquee Header -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <img src="assets/sprites/inspector_owl.png" alt="Inspector" class="hud-mascot">
+        <div class="brand-titles">
+          <span class="brand-name">HOUSE EDGE AUDITOR</span>
+          <span id="hud-rank" class="brand-sub">Junior Actuary</span>
+        </div>
+      </div>
+
+      <nav class="case-tabs" aria-label="Audit Cases">
+        <button class="case-tab active" data-case="spinner" type="button">
+          <img src="assets/sprites/icon_spinner.png" alt="">
+          <span class="tab-label">1. Spinner</span>
+          <span class="tab-status" id="status-spinner">AUDIT</span>
+        </button>
+        <button class="case-tab" data-case="raffle" type="button">
+          <img src="assets/sprites/icon_raffle.png" alt="">
+          <span class="tab-label">2. Raffle</span>
+          <span class="tab-status" id="status-raffle">AUDIT</span>
+        </button>
+        <button class="case-tab" data-case="warranty" type="button">
+          <img src="assets/sprites/icon_warranty.png" alt="">
+          <span class="tab-label">3. Warranty</span>
+          <span class="tab-status" id="status-warranty">AUDIT</span>
+        </button>
+      </nav>
+
+      <div class="hud-stats">
+        <div class="stat-chip">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">AUDITS</span>
+          <span id="hud-progress" class="stat-value">0/3</span>
+        </div>
+        <button id="btn-mute" class="btn-icon" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">
+          <span id="mute-icon">SFX ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden Weight / Status Alert Banner -->
+    <div id="alert-banner" class="alert-banner hidden" role="alert">
+      <div class="alert-badge">ALERT</div>
+      <div class="alert-copy">
+        <strong id="alert-title">HIDDEN WEIGHT DETECTED!</strong>
+        <span id="alert-detail">Probabilities shifted at Trial 500! Recalculate the new Expected Value below.</span>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Dashboard Grid -->
+    <main class="workspace-grid">
+      <!-- LEFT PANEL: Actuarial EV Calculator -->
+      <section class="panel ledger-panel" aria-label="Expected Value Calculator">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span id="case-badge" class="case-badge">CASE #01</span>
+            <h2 id="case-title">Rigged Prize Spinner</h2>
+          </div>
+          <span id="case-cost" class="cost-pill">Ticket Cost: $5.00</span>
+        </div>
+
+        <p id="case-desc" class="case-desc"></p>
+
+        <!-- Outcome Probability & Payoff Table -->
+        <div class="ev-table-wrap">
+          <table class="ev-table">
+            <thead>
+              <tr>
+                <th>Outcome</th>
+                <th class="num-col">Net Payoff (x)</th>
+                <th class="num-col">Prob P(x)</th>
+                <th class="num-col">x · P(x)</th>
+              </tr>
+            </thead>
+            <tbody id="ev-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Total EV & Verdict Controls -->
+        <div class="ev-summary-box">
+          <div class="ev-total-row">
+            <label for="input-total-ev" class="ev-total-label">
+              Expected Value <span>EV = Σ x·P(x)</span>
+            </label>
+            <div class="ev-input-wrap">
+              <span class="currency-prefix">$</span>
+              <input id="input-total-ev" type="text" inputmode="decimal" placeholder="-1.60" autocomplete="off">
+              <span id="ev-check-mark" class="row-check"></span>
+            </div>
+          </div>
+
+          <div class="verdict-section">
+            <span class="verdict-heading">Audit Verdict:</span>
+            <div class="verdict-buttons" role="group" aria-label="Expected Value Verdict">
+              <button class="verdict-btn" data-verdict="fair" type="button">
+                Fair Game<small>EV = 0</small>
+              </button>
+              <button class="verdict-btn" data-verdict="player" type="button">
+                Player Edge<small>EV &gt; 0</small>
+              </button>
+              <button class="verdict-btn" data-verdict="house" type="button">
+                House Edge<small>EV &lt; 0</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="calc-actions">
+            <button id="btn-submit-ev" class="btn-primary" type="button">
+              VERIFY PREDICTION
+            </button>
+            <button id="btn-hint" class="btn-secondary" type="button">
+              HINT
+            </button>
+          </div>
+
+          <div id="calc-feedback" class="calc-feedback" aria-live="polite"></div>
+          <div id="hint-box" class="hint-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: 1,000-Trial Monte Carlo Simulator & Live Convergence Curve -->
+      <section class="panel sim-panel" aria-label="1,000-Trial Monte Carlo Simulator">
+        <div class="panel-header sim-header">
+          <div class="panel-title-group">
+            <span class="case-badge sim-badge">MONTE CARLO</span>
+            <h2>1,000-Trial Simulator</h2>
+          </div>
+          <div class="sim-controls-inline">
+            <button id="btn-play-sim" class="btn-play" type="button">PLAY</button>
+            <div class="speed-group" role="group" aria-label="Simulation Speed">
+              <button class="speed-btn active" data-speed="1" type="button">1×</button>
+              <button class="speed-btn" data-speed="10" type="button">10×</button>
+              <button class="speed-btn" data-speed="100" type="button">100×</button>
+              <button class="speed-btn" data-speed="500" type="button">MAX</button>
+            </div>
+            <button id="btn-reset-sim" class="btn-ghost" type="button" title="Reset 1,000 trials">RESET</button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry Strip -->
+        <div class="telemetry-strip">
+          <div class="tele-card">
+            <span class="tele-label">TRIALS</span>
+            <span id="tele-trials" class="tele-val">0 / 1,000</span>
+          </div>
+          <div class="tele-card">
+            <span class="tele-label">RUNNING AVG</span>
+            <span id="tele-avg" class="tele-val">$0.00</span>
+          </div>
+          <div class="tele-card">
+            <span class="tele-label">PREDICTED EV</span>
+            <span id="tele-pred" class="tele-val gold">--</span>
+          </div>
+          <div class="tele-card">
+            <span class="tele-label">TOTAL NET</span>
+            <span id="tele-total" class="tele-val">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Visual Contraption + Convergence Chart -->
+        <div class="sim-visuals-grid">
+          <div class="canvas-frame contraption-frame">
+            <canvas id="sim-visual-canvas"></canvas>
+          </div>
+          <div class="canvas-frame chart-frame">
+            <canvas id="chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Outcome Frequency Bar Strip -->
+        <div id="freq-strip" class="freq-strip">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Audit Complete Celebration Overlay -->
+  <div id="gameover-overlay" class="overlay-screen hidden">
+    <div class="title-card gameover-card">
+      <div class="carnival-ribbon">ALL 3 AUDITS CERTIFIED!</div>
+      <div class="title-hero-row">
+        <img src="assets/sprites/inspector_owl.png" alt="Master Actuary Owl" class="title-mascot">
+        <div class="title-text-col">
+          <h2 class="game-title">MASTER <span>ACTUARY</span></h2>
+          <p class="title-tagline">
+            You exposed the rigged midway wheel, decoded the golden raffle's house edge,
+            and audited the extended warranty's true long-run value!
+          </p>
+        </div>
+      </div>
+      <div class="final-stats-row">
+        <div class="final-stat">
+          <span>FINAL SCORE</span>
+          <strong id="final-score">0</strong>
+        </div>
+        <div class="final-stat">
+          <span>EXACT EV HITS</span>
+          <strong id="final-hits">4 / 4</strong>
+        </div>
+        <div class="final-stat">
+          <span>RANK</span>
+          <strong id="final-rank">Chief Auditor</strong>
+        </div>
+      </div>
+      <div class="gameover-actions">
+        <button id="btn-replay" class="btn-primary" type="button">NEW AUDIT RUN</button>
+        <button id="btn-keep-exploring" class="btn-secondary" type="button">KEEP EXPLORING</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

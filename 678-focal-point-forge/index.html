@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Focal Point Forge — Conic Optics &amp; Orbital Workshop</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050b14;
+      --panel-bg: rgba(7, 17, 32, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --cyan: #38bdf8;
+      --electric: #00e5ff;
+      --white: #eaf6ff;
+      --muted: #8cb2cf;
+      --amber: #fbbf24;
+      --danger: #fb7185;
+      --success: #34d399;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--white);
+      font-family: var(--font-display);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #blueprint-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Top HUD strip floating over canvas */
+    #top-hud {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(6, 15, 29, 0.84);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.07);
+    }
+
+    .mission-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-width: 440px;
+    }
+
+    .mission-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .conic-badge {
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(0, 229, 255, 0.15);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: var(--electric);
+      font-weight: 700;
+    }
+
+    .mission-title {
+      font-size: 17px;
+      line-height: 1.15;
+      color: var(--white);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .mission-goal {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .stats-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      min-width: 72px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      color: var(--electric);
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(6, 15, 29, 0.86);
+      border: 1px solid var(--panel-border);
+      color: var(--white);
+      border-radius: 8px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--electric);
+      background: rgba(14, 38, 66, 0.92);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Drift & Alignment bottom-left indicator over canvas */
+    #canvas-status {
+      position: absolute;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drift-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(6, 15, 29, 0.84);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      backdrop-filter: blur(6px);
+    }
+
+    .drift-pill.warning {
+      border-color: rgba(251, 191, 36, 0.7);
+      color: var(--amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
+    }
+
+    .drift-pill.locked {
+      border-color: rgba(0, 229, 255, 0.85);
+      color: var(--electric);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+    }
+
+    .drift-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .drift-pill.warning .drift-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .drift-pill.locked .drift-dot {
+      background: var(--electric);
+      box-shadow: 0 0 10px var(--electric);
+    }
+
+    .hint-toast {
+      max-width: 340px;
+      background: rgba(6, 18, 36, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--white);
+      display: none;
+    }
+
+    .hint-toast.visible {
+      display: block;
+    }
+
+    /* Side Control Console */
+    #console-panel {
+      width: 326px;
+      flex: 0 0 326px;
+      height: 100%;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      padding: max(9px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(9px, env(safe-area-inset-bottom)) 12px;
+      gap: 6px;
+      overflow: hidden;
+      z-index: 15;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-section-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+
+    .equation-card {
+      background: rgba(4, 11, 23, 0.9);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
+      box-shadow: inset 0 0 18px rgba(0, 229, 255, 0.08);
+      flex: 0 0 auto;
+    }
+
+    #equation-text {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--white);
+      word-break: break-word;
+    }
+
+    .derived-readouts {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(56, 189, 248, 0.25);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .derived-readouts strong {
+      color: var(--electric);
+      font-weight: 400;
+    }
+
+    #controls-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .param-row {
+      background: rgba(8, 20, 38, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 6px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+
+    .param-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .param-name {
+      color: var(--white);
+    }
+
+    .param-val {
+      color: var(--electric);
+    }
+
+    .param-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(10, 28, 52, 0.85);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      border-color: var(--electric);
+      background: rgba(16, 48, 84, 0.95);
+    }
+
+    .param-slider {
+      flex: 1 1 auto;
+      width: 100%;
+      accent-color: var(--electric);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .level-strip {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .lvl-chip {
+      appearance: none;
+      flex: 1 1 0;
+      min-width: 32px;
+      height: 27px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(6, 16, 32, 0.8);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lvl-chip.active {
+      border-color: var(--electric);
+      background: rgba(0, 229, 255, 0.18);
+      color: var(--white);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.28);
+    }
+
+    .lvl-chip.done {
+      border-color: rgba(52, 211, 153, 0.55);
+      color: var(--success);
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: auto;
+    }
+
+    .launch-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 46px;
+      border-radius: 8px;
+      border: 1px solid var(--electric);
+      background: linear-gradient(180deg, rgba(0, 184, 230, 0.34), rgba(0, 114, 180, 0.52));
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
+      transition: transform 0.1s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .launch-btn:hover, .launch-btn:focus-visible {
+      background: linear-gradient(180deg, rgba(0, 212, 255, 0.48), rgba(0, 132, 206, 0.65));
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.5);
+      outline: none;
+    }
+
+    .launch-btn:active {
+      transform: scale(0.98);
+    }
+
+    .sub-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .sub-btn {
+      appearance: none;
+      flex: 1 1 0;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(8, 22, 42, 0.8);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .sub-btn:hover {
+      border-color: var(--cyan);
+      color: var(--white);
+    }
+
+    /* Fullscreen Overlays (Title, Level Clear, Campaign Complete) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 16, 32, 0.45) 0%, rgba(4, 10, 20, 0.82) 100%);
+      z-index: 40;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(520px, 94vw);
+      background: rgba(6, 16, 32, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.48);
+      border-radius: 14px;
+      padding: 26px 28px;
+      box-shadow: 0 18px 56px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 229, 255, 0.16);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px 0;
+      font-size: clamp(28px, 4.5vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      text-shadow: 0 0 22px rgba(0, 229, 255, 0.42);
+    }
+
+    .modal-desc {
+      margin: 0 auto 18px auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 440px;
+    }
+
+    .conic-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .conic-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--white);
+    }
+
+    .primary-cta {
+      appearance: none;
+      min-width: 220px;
+      min-height: 50px;
+      padding: 12px 26px;
+      border-radius: 9px;
+      border: 1px solid var(--electric);
+      background: linear-gradient(180deg, rgba(0, 200, 245, 0.4), rgba(0, 118, 190, 0.62));
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      background: linear-gradient(180deg, rgba(0, 224, 255, 0.54), rgba(0, 138, 215, 0.72));
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.55);
+      outline: none;
+    }
+
+    .score-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 20px 0;
+    }
+
+    .score-cell {
+      background: rgba(4, 11, 22, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 9px 6px;
+    }
+
+    .score-cell .k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .score-cell .v {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--electric);
+      margin-top: 2px;
+    }
+
+    .controls-footnote {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Hide in-game HUD/console on title screen so live canvas shines cleanly behind title card */
+    body.title-active #top-hud,
+    body.title-active #canvas-status,
+    body.title-active #console-panel {
+      display: none;
+    }
+
+    /* Compact responsive layout for editor pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 920px) {
+      #console-panel {
+        width: 268px;
+        flex: 0 0 268px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .mission-title { font-size: 15px; }
+      .mission-goal { font-size: 10.5px; }
+      #equation-text { font-size: 11.5px; }
+      .param-row { padding: 5px 7px; gap: 3px; }
+      .launch-btn { min-height: 40px; font-size: 14px; }
+    }
+
+    @media (max-height: 460px) {
+      #console-panel {
+        width: 300px;
+        flex: 0 0 300px;
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      #top-hud {
+        top: 6px;
+        left: 8px;
+        right: 8px;
+      }
+      .hud-pill { padding: 5px 9px; }
+      .mission-goal { display: none; }
+      .panel-section-title { font-size: 9.5px; }
+      .lvl-chip { height: 24px; font-size: 10px; }
+      .equation-card { padding: 5px 7px; }
+      #equation-text { font-size: 10.5px; line-height: 1.25; }
+      .derived-readouts { font-size: 9.5px; margin-top: 3px; padding-top: 3px; }
+      #controls-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        align-content: start;
+        overflow: visible;
+      }
+      .param-row { padding: 4px 6px; gap: 2px; }
+      .param-head { font-size: 9.5px; }
+      .step-btn { display: none; }
+      .action-stack { gap: 4px; }
+      .launch-btn { min-height: 34px; font-size: 13px; }
+      .sub-btn { min-height: 28px; font-size: 10.5px; }
+      .modal-card { padding: 14px 20px; }
+      .modal-desc { margin-bottom: 10px; font-size: 11.5px; }
+      .conic-pills { margin-bottom: 12px; }
+      .primary-cta { min-height: 42px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body class="title-active">
+  <div id="app">
+    <div id="canvas-wrap">
+      <canvas id="blueprint-canvas"></canvas>
+
+      <div id="top-hud">
+        <div class="hud-pill mission-box">
+          <div class="mission-eyebrow">
+            <span id="hud-level-tag">SECTOR 1 / 6</span>
+            <span id="hud-conic-badge" class="conic-badge">ELLIPSE</span>
+          </div>
+          <div id="hud-mission-title" class="mission-title">Whispering Gallery I</div>
+          <div id="hud-mission-goal" class="mission-goal">Align F₁ with Transmitter and F₂ with Receiver.</div>
+        </div>
+
+        <div class="stats-cluster">
+          <div class="hud-pill stat-block">
+            <span class="stat-label">Score</span>
+            <span id="hud-score" class="stat-val">0</span>
+          </div>
+          <div class="hud-pill stat-block">
+            <span class="stat-label">Best</span>
+            <span id="hud-best" class="stat-val">0</span>
+          </div>
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio">SFX ON</button>
+        </div>
+      </div>
+
+      <div id="canvas-status">
+        <div id="drift-pill" class="drift-pill">
+          <span class="drift-dot"></span>
+          <span id="drift-text">CALIBRATION READY</span>
+        </div>
+        <div id="hint-toast" class="hint-toast"></div>
+      </div>
+    </div>
+
+    <aside id="console-panel" aria-label="Conic Calibration Console">
+      <div class="panel-section-title">
+        <span>Mission Select</span>
+        <span id="attempts-label">SHOT 1 (BONUS)</span>
+      </div>
+      <div id="level-strip" class="level-strip"></div>
+
+      <div class="panel-section-title">
+        <span>Standard Conic Equation</span>
+        <span id="alignment-pct">ALIGN 0%</span>
+      </div>
+      <div class="equation-card">
+        <div id="equation-text">x² / 5.0² + y² / 4.0² = 1</div>
+        <div id="derived-readouts" class="derived-readouts"></div>
+      </div>
+
+      <div class="panel-section-title">
+        <span>Optical Parameters</span>
+        <span>DRAG FOCI OR TUNE</span>
+      </div>
+      <div id="controls-list"></div>
+
+      <div class="action-stack">
+        <button id="btn-launch" class="launch-btn" type="button">Launch Rays [Space]</button>
+        <div class="sub-actions">
+          <button id="btn-hint" class="sub-btn" type="button">Hint</button>
+          <button id="btn-reset" class="sub-btn" type="button">Reset [R]</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="modal-kicker">Observatory Blueprint Workshop</div>
+      <h1 class="modal-title">FOCAL POINT FORGE</h1>
+      <p class="modal-desc">
+        Calibrate whispering galleries, parabolic satellite dishes, and hyperbolic gravity slingshots.
+        Tune standard conic equations or drag glowing foci on the grid—then launch rays before foci drift out of lock.
+      </p>
+      <div class="conic-pills">
+        <span class="conic-pill">ELLIPSE · 0 &lt; e &lt; 1</span>
+        <span class="conic-pill">PARABOLA · e = 1</span>
+        <span class="conic-pill">HYPERBOLA · e &gt; 1</span>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">Start Calibration</button>
+      <div id="controls-footnote" class="controls-footnote">
+        Drag Foci / Handles · Sliders · WASD/Arrows · Space to Launch
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete Overlay -->
+  <div id="clear-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Electric Blue Resonance Achieved</div>
+      <h2 id="clear-title" class="modal-title">CONVERGENCE LOCKED</h2>
+      <p id="clear-desc" class="modal-desc">All optical traces converged cleanly on the focal target.</p>
+      <div class="score-breakdown">
+        <div class="score-cell">
+          <div class="k">Accuracy</div>
+          <div id="clear-acc" class="v">100%</div>
+        </div>
+        <div class="score-cell">
+          <div class="k">First-Try</div>
+          <div id="clear-bonus" class="v">+300</div>
+        </div>
+        <div class="score-cell">
+          <div class="k">Earned</div>
+          <div id="clear-earned" class="v">+1000</div>
+        </div>
+      </div>
+      <button id="btn-next" class="primary-cta" type="button">Next Sector</button>
+    </div>
+  </div>
+
+  <!-- Campaign Mastery Overlay -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Observatory Certification Complete</div>
+      <h2 class="modal-title">MASTER OPTICIAN</h2>
+      <p class="modal-desc">
+        All six conic reflectors—elliptical domes, parabolic arrays, and hyperbolic slingshots—are calibrated to peak resonance.
+      </p>
+      <div class="score-breakdown">
+        <div class="score-cell">
+          <div class="k">Final Score</div>
+          <div id="vic-score" class="v">0</div>
+        </div>
+        <div class="score-cell">
+          <div class="k">Best Score</div>
+          <div id="vic-best" class="v">0</div>
+        </div>
+        <div class="score-cell">
+          <div class="k">First-Try Hits</div>
+          <div id="vic-first" class="v">0/6</div>
+        </div>
+      </div>
+      <button id="btn-replay" class="primary-cta" type="button">Forge Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Polar Signal Sculptor</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #020b0f;
+      --panel-bg: rgba(5, 22, 29, 0.92);
+      --panel-border: rgba(56, 242, 255, 0.28);
+      --cyan: #38f2ff;
+      --emerald: #34f5a8;
+      --amber: #fbbf24;
+      --danger: #ff5c5c;
+      --text-main: #d9fcff;
+      --text-dim: #7cb6c2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+    }
+
+    /* Main responsive console grid */
+    #app {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-rows: 100%;
+      background: radial-gradient(circle at 32% 50%, #062127 0%, #020b0f 70%);
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    #radar-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #radar-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #radar-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      font-size: 11px;
+      color: rgba(142, 249, 255, 0.72);
+      background: rgba(3, 18, 24, 0.78);
+      border: 1px solid rgba(56, 242, 255, 0.24);
+      padding: 4px 9px;
+      border-radius: 4px;
+      pointer-events: none;
+      letter-spacing: 0.03em;
+    }
+
+    /* Right Engineering Console */
+    #console-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(6, 25, 33, 0.96) 0%, rgba(3, 14, 19, 0.98) 100%);
+      border-left: 1px solid var(--panel-border);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 242, 255, 0.35) transparent;
+    }
+
+    /* Top HUD Metrics */
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sector-pill {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--emerald);
+      background: rgba(52, 245, 168, 0.12);
+      border: 1px solid rgba(52, 245, 168, 0.42);
+      padding: 5px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--panel-border);
+      background: rgba(8, 34, 43, 0.85);
+      color: var(--cyan);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(56, 242, 255, 0.18);
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: rgba(3, 16, 22, 0.85);
+      border: 1px solid rgba(56, 242, 255, 0.2);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .stat-value.data-val {
+      color: var(--amber);
+    }
+
+    /* Stability bar */
+    .stability-box {
+      background: rgba(3, 16, 22, 0.85);
+      border: 1px solid rgba(56, 242, 255, 0.2);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+
+    .stability-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-bottom: 5px;
+    }
+
+    .stability-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(15, 44, 52, 0.9);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #stability-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #34f5a8, #38f2ff);
+      box-shadow: 0 0 10px rgba(52, 245, 168, 0.55);
+      transition: width 0.12s linear, background 0.2s;
+    }
+
+    #stability-fill.warn {
+      background: linear-gradient(90deg, #ff5c5c, #fb923c);
+      box-shadow: 0 0 12px rgba(255, 92, 92, 0.7);
+    }
+
+    /* Live Equation Terminal */
+    .equation-box {
+      background: rgba(2, 13, 18, 0.95);
+      border: 1px solid rgba(52, 245, 168, 0.42);
+      border-radius: 7px;
+      padding: 9px 11px;
+      box-shadow: inset 0 0 18px rgba(52, 245, 168, 0.08);
+    }
+
+    .equation-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    #curve-class {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+    }
+
+    #signal-status {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: rgba(56, 242, 255, 0.14);
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+    }
+
+    #signal-status.danger {
+      background: rgba(255, 92, 92, 0.24);
+      color: #ff9c9c;
+    }
+
+    #signal-status.locked {
+      background: rgba(52, 245, 168, 0.2);
+      color: var(--emerald);
+    }
+
+    #equation-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #b9fff6;
+      text-shadow: 0 0 10px rgba(56, 242, 255, 0.45);
+      word-break: break-word;
+    }
+
+    /* Curve Mode Switch */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 242, 255, 0.25);
+      background: rgba(4, 20, 27, 0.85);
+      color: var(--text-dim);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: all 0.15s;
+    }
+
+    .mode-btn small {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .mode-btn.active {
+      background: rgba(52, 245, 168, 0.16);
+      border-color: var(--emerald);
+      color: #e2fff8;
+      box-shadow: 0 0 14px rgba(52, 245, 168, 0.22);
+    }
+
+    /* Tactile Parameter Sliders */
+    .sliders-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(3, 16, 22, 0.8);
+      border: 1px solid rgba(56, 242, 255, 0.2);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .slider-name {
+      color: var(--text-dim);
+    }
+
+    .slider-val {
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"].console-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"].console-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, rgba(52, 245, 168, 0.35), rgba(56, 242, 255, 0.55));
+      border: 1px solid rgba(56, 242, 255, 0.3);
+    }
+
+    input[type="range"].console-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: #e6fffb;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 242, 255, 0.75);
+    }
+
+    input[type="range"].console-slider::-moz-range-track {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, rgba(52, 245, 168, 0.35), rgba(56, 242, 255, 0.55));
+      border: 1px solid rgba(56, 242, 255, 0.3);
+    }
+
+    input[type="range"].console-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e6fffb;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 242, 255, 0.75);
+    }
+
+    /* Upgrade Bay */
+    .upgrade-section-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .upgrade-btn {
+      min-height: 54px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 242, 255, 0.22);
+      background: rgba(4, 18, 24, 0.85);
+      color: var(--text-dim);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2px;
+      transition: all 0.15s;
+    }
+
+    .upgrade-btn.affordable {
+      border-color: rgba(52, 245, 168, 0.72);
+      background: rgba(12, 48, 46, 0.72);
+      color: #e6fff9;
+      box-shadow: 0 0 12px rgba(52, 245, 168, 0.18);
+    }
+
+    .upgrade-btn.affordable:hover {
+      background: rgba(18, 66, 62, 0.88);
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .upg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .upg-cost {
+      color: var(--amber);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+    }
+
+    .upg-desc {
+      font-size: 10px;
+      line-height: 1.2;
+      opacity: 0.84;
+    }
+
+    /* Overlays (Title, Pause, Game Over) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 10, 14, 0.62);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(460px, 100%);
+      background: linear-gradient(160deg, rgba(6, 29, 36, 0.96) 0%, rgba(3, 15, 21, 0.98) 100%);
+      border: 1.5px solid rgba(56, 242, 255, 0.52);
+      border-radius: 10px;
+      padding: 24px 24px 22px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 28px rgba(52, 245, 168, 0.16);
+      text-align: center;
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--emerald);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 700;
+      color: #e8ffff;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 18px rgba(56, 242, 255, 0.45);
+      margin-bottom: 10px;
+    }
+
+    .modal-copy {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #b4e8f0;
+      margin-bottom: 16px;
+    }
+
+    .brief-list {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(2, 13, 18, 0.75);
+      border: 1px solid rgba(56, 242, 255, 0.2);
+      border-radius: 7px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #c7f3f9;
+    }
+
+    .brief-list strong {
+      color: var(--emerald);
+    }
+
+    .brief-list .warn-word {
+      color: #ff8a65;
+      font-weight: 700;
+    }
+
+    .cta-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 7px;
+      border: 1.5px solid var(--emerald);
+      background: linear-gradient(90deg, rgba(22, 128, 108, 0.92), rgba(20, 118, 148, 0.92));
+      color: #f0fffd;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(52, 245, 168, 0.32);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .cta-btn:hover, .cta-btn:focus-visible {
+      filter: brightness(1.14);
+      outline: none;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 42px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 242, 255, 0.35);
+      background: rgba(5, 24, 32, 0.9);
+      color: var(--cyan);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .summary-cell {
+      background: rgba(2, 13, 18, 0.8);
+      border: 1px solid rgba(56, 242, 255, 0.22);
+      border-radius: 6px;
+      padding: 8px 6px;
+    }
+
+    .summary-cell .s-num {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .summary-cell .s-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    body.screen-title #console-deck,
+    body.screen-title #radar-hint {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 500px) and (min-width: 640px) {
+      #app {
+        grid-template-columns: minmax(0, 1fr) 310px;
+      }
+      #radar-hint {
+        display: none;
+      }
+      #console-deck {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .stat-value { font-size: 16px; }
+      #equation-readout { font-size: 13px; }
+      .mode-btn { min-height: 34px; font-size: 12px; }
+      .upgrade-btn { min-height: 44px; padding: 4px 7px; }
+      .upg-desc { display: none; }
+      .modal-card { padding: 14px 18px; }
+      .modal-title { font-size: 22px; margin-bottom: 6px; }
+      .brief-list { gap: 4px; padding: 8px 10px; margin-bottom: 10px; font-size: 11px; }
+      .modal-copy { margin-bottom: 8px; font-size: 12px; }
+      .cta-btn { min-height: 44px; padding: 9px 16px; font-size: 15px; }
+    }
+
+    /* Portrait Phone / Narrow Editor Viewport */
+    @media (max-width: 720px) and (orientation: portrait) {
+      #app {
+        grid-template-columns: 100%;
+        grid-template-rows: minmax(260px, 47dvh) minmax(0, 1fr);
+      }
+      #console-deck {
+        border-left: none;
+        border-top: 1px solid var(--panel-border);
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      #radar-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="radar-stage">
+      <canvas id="radar-canvas" aria-label="Polar Radar Oscilloscope"></canvas>
+      <div id="radar-hint">DRAG RADAR TO AIM θ₀ · KEYS: WASD / Q-E / TAB</div>
+    </main>
+
+    <aside id="console-deck" aria-label="Polar Tuning Console">
+      <div class="hud-header">
+        <div class="sector-pill" id="hud-sector">SEC 1 · 0/4</div>
+        <div class="icon-actions">
+          <button type="button" class="icon-btn" id="btn-mute" title="Toggle Audio (M)">SFX ON</button>
+          <button type="button" class="icon-btn" id="btn-pause" title="Pause (P)">PAUSE</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="hud-score">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Data</div>
+          <div class="stat-value data-val" id="hud-data">0</div>
+        </div>
+      </div>
+
+      <div class="stability-box">
+        <div class="stability-top">
+          <span class="stat-label">Array Stability</span>
+          <strong id="hud-stability">100%</strong>
+        </div>
+        <div class="stability-track">
+          <div id="stability-fill"></div>
+        </div>
+      </div>
+
+      <div class="equation-box">
+        <div class="equation-meta">
+          <span id="curve-class">DIMPLED LIMAÇON</span>
+          <span id="signal-status">SCANNING</span>
+        </div>
+        <div id="equation-readout">r = 1.8 + 1.5 cos(θ − 35°)</div>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Polar Curve Mode">
+        <button type="button" class="mode-btn active" id="mode-cardioid">
+          CARDIOID
+          <small>a + b cos θ</small>
+        </button>
+        <button type="button" class="mode-btn" id="mode-rose">
+          POLAR ROSE
+          <small>a sin nθ</small>
+        </button>
+      </div>
+
+      <div class="sliders-panel">
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-name" id="label-a">Base Radius (a)</span>
+            <span class="slider-val" id="val-a">1.8</span>
+          </div>
+          <input type="range" class="console-slider" id="slider-a" min="0.4" max="2.6" step="0.1" value="1.8" aria-label="Parameter a">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-name" id="label-bn">Cosine Lobe (b)</span>
+            <span class="slider-val" id="val-bn">1.5</span>
+          </div>
+          <input type="range" class="console-slider" id="slider-bn" min="0" max="2.4" step="0.1" value="1.5" aria-label="Parameter b or n">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-label-row">
+            <span class="slider-name">Rotation Offset (θ₀)</span>
+            <span class="slider-val" id="val-theta">35°</span>
+          </div>
+          <input type="range" class="console-slider" id="slider-theta" min="0" max="360" step="1" value="35" aria-label="Rotation offset theta zero">
+        </div>
+      </div>
+
+      <div class="upgrade-section-title">Console Upgrades</div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+    </aside>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="overlay" id="overlay-title">
+    <div class="modal-card">
+      <div class="modal-kicker">Acoustic-Radar Engineering Console</div>
+      <h1 class="modal-title">POLAR SIGNAL SCULPTOR</h1>
+      <p class="modal-copy">
+        Sculpt directional antenna lobes on the polar grid to lock target beacons while steering nulls around interference squalls.
+      </p>
+      <div class="brief-list">
+        <div><strong>1. Tune Polar Curves:</strong> Adjust <strong>r = a + b cos(θ)</strong> or <strong>r = a sin(nθ)</strong> sliders (or drag the radar) to shape coverage.</div>
+        <div><strong>2. Lock Signals:</strong> Keep glowing cyan/amber beacons inside your lobe before they fade to earn <strong>Data</strong>.</div>
+        <div><strong>3. Block Squalls:</strong> Keep <span class="warn-word">red noise squalls</span> outside your lobe to trigger Shield bonuses and protect Stability.</div>
+      </div>
+      <button type="button" class="cta-btn" id="btn-start">LAUNCH CONSOLE</button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="overlay hidden" id="overlay-pause">
+    <div class="modal-card">
+      <div class="modal-kicker">Console Standby</div>
+      <h2 class="modal-title">SIGNAL PAUSED</h2>
+      <p class="modal-copy">Radar sweep and target telemetry suspended.</p>
+      <button type="button" class="cta-btn" id="btn-resume">RESUME OPERATIONS</button>
+      <button type="button" class="secondary-btn" id="btn-restart-pause">RESTART SECTOR 1</button>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div class="overlay hidden" id="overlay-gameover">
+    <div class="modal-card">
+      <div class="modal-kicker">Array Stability Depleted</div>
+      <h2 class="modal-title">SIGNAL LOST</h2>
+      <div class="summary-stats">
+        <div class="summary-cell">
+          <div class="s-num" id="go-score">0</div>
+          <div class="s-lbl">SCORE</div>
+        </div>
+        <div class="summary-cell">
+          <div class="s-num" id="go-best">0</div>
+          <div class="s-lbl">BEST</div>
+        </div>
+        <div class="summary-cell">
+          <div class="s-num" id="go-sector">1</div>
+          <div class="s-lbl">SECTOR</div>
+        </div>
+      </div>
+      <button type="button" class="cta-btn" id="btn-retry">REBOOT CONSOLE</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Decade Scale Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0D1117;
+      color: #E6EDF3;
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Overlay container for Title and Summary modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at 50% 45%, rgba(13, 17, 23, 0.58) 0%, rgba(7, 10, 15, 0.86) 100%);
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .console-card {
+      width: min(640px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(22, 27, 34, 0.96) 0%, rgba(13, 17, 23, 0.98) 100%);
+      border: 1.5px solid rgba(0, 229, 255, 0.42);
+      border-radius: 14px;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: clamp(18px, 3.2vw, 30px) clamp(20px, 3.6vw, 34px);
+      text-align: center;
+      position: relative;
+    }
+
+    .console-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 24px;
+      right: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00E5FF, #00E676, #FFB300, transparent);
+    }
+
+    .lab-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #00E5FF;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .lab-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #00E676;
+      box-shadow: 0 0 8px #00E676;
+    }
+
+    h1.title-heading {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #F0F6FC;
+      text-shadow: 0 0 22px rgba(0, 229, 255, 0.35);
+      line-height: 1.08;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: clamp(13px, 2vw, 15px);
+      color: #9FB1C6;
+      line-height: 1.45;
+    }
+
+    .sensor-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sensor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(13, 17, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #D2DCE6;
+    }
+
+    .sensor-pill.acoustics { border-color: rgba(0, 229, 255, 0.45); color: #7EEFFF; }
+    .sensor-pill.ph { border-color: rgba(0, 230, 118, 0.45); color: #7CFFB8; }
+    .sensor-pill.richter { border-color: rgba(255, 179, 0, 0.45); color: #FFD57A; }
+
+    .mode-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 14px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(159, 177, 198, 0.3);
+      background: rgba(13, 17, 23, 0.85);
+      color: #9FB1C6;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      border-color: #00E5FF;
+      background: rgba(0, 229, 255, 0.14);
+      color: #FFFFFF;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 210px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 1.5px solid #00E5FF;
+      background: linear-gradient(180deg, #00B8D4 0%, #007C91 100%);
+      color: #061017;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.55);
+    }
+
+    .primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    .hint-line {
+      margin-top: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: #7D90A6;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 18px;
+    }
+
+    .stat-box {
+      background: rgba(13, 17, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px 8px;
+    }
+
+    .stat-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8B9BB0;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(20px, 3.2vw, 28px);
+      font-weight: 700;
+      color: #00E5FF;
+    }
+
+    .stat-value.emerald { color: #00E676; }
+    .stat-value.amber { color: #FFB300; }
+
+    .best-line {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: #FFB300;
+      margin-bottom: 16px;
+    }
+
+    @media (max-height: 460px) {
+      .console-card {
+        padding: 14px 20px;
+      }
+      .subtitle {
+        margin-bottom: 10px;
+      }
+      .sensor-pills {
+        margin-bottom: 10px;
+      }
+      .mode-row {
+        margin-bottom: 12px;
+      }
+      .hint-line {
+        margin-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Decade Scale Lab Console"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+    <div class="console-card">
+      <div class="lab-badge"><span class="dot"></span> MULTI-SENSOR LOG CONSOLE</div>
+      <h1 id="title-heading" class="title-heading">Decade Scale Lab</h1>
+      <p class="subtitle">
+        Every <strong>+1</strong> decade step multiplies intensity by <strong>10×</strong>.
+        Convert exponentials, apply log rules, and lock readings before the dial slips.
+      </p>
+      <div class="sensor-pills">
+        <span class="sensor-pill acoustics">ACOUSTICS • dB</span>
+        <span class="sensor-pill ph">CHEMISTRY • pH</span>
+        <span class="sensor-pill richter">SEISMOLOGY • RICHTER</span>
+      </div>
+      <div class="mode-row">
+        <button id="mode-shift-btn" class="mode-btn active" type="button">LAB SHIFT (12)</button>
+        <button id="mode-endless-btn" class="mode-btn" type="button">ENDLESS RUN</button>
+      </div>
+      <button id="start-btn" class="primary-cta" type="button">Start Shift</button>
+      <div id="title-hint" class="hint-line">Drag slider or use ←/→ + SPACE to Lock In</div>
+    </div>
+  </div>
+
+  <!-- Summary / Game Over Overlay -->
+  <div id="summary-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-heading">
+    <div class="console-card">
+      <div id="summary-badge" class="lab-badge"><span class="dot"></span> SHIFT COMPLETE</div>
+      <h1 id="summary-heading" class="title-heading">Shift Report</h1>
+      <p id="summary-sub" class="subtitle">All multi-order logarithmic sensors calibrated.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Data Points</div>
+          <div id="stat-score" class="stat-value">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div id="stat-accuracy" class="stat-value emerald">0%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Max Combo</div>
+          <div id="stat-combo" class="stat-value amber">1x</div>
+        </div>
+      </div>
+      <div id="best-score-line" class="best-line">Best Shift: 0 DP</div>
+      <button id="play-again-btn" class="primary-cta" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
